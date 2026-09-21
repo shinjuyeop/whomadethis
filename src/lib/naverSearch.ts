@@ -6,6 +6,7 @@ import type {
 } from '../types/naverSearch'
 import { distanceInMeters, isCoordinateInViewport } from './mapDistance'
 import { resolveRestaurantCoordinates } from './restaurants'
+import { authenticatedFetch } from './authenticatedFetch'
 
 const SEARCH_UNAVAILABLE_MESSAGE =
   '검색 서비스를 일시적으로 사용할 수 없습니다.'
@@ -35,7 +36,7 @@ function getServerErrorMessage(body: unknown): string | null {
 
 async function requestJson<T>(url: string, fallbackMessage: string): Promise<T> {
   try {
-    const response = await fetch(url)
+    const response = await authenticatedFetch(url)
     let body: unknown
     try {
       body = await response.json()

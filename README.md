@@ -15,10 +15,11 @@
 ```text
 api/
   naver-geocode.ts         # forward Geocoding Vercel Function entrypoint
-  naver-geocode-core.ts    # address validation, upstream call, normalization
   naver-reverse-geocode.ts # Reverse Geocoding Vercel Function entrypoint
   naver-search.ts          # Vercel Function entrypoint
-  naver-search-core.ts     # validation, upstream call, normalization
+server/
+  naverProxy.ts            # JWT verification + shared quota + proxy dispatch
+  naver-*-core.ts          # internal validation/upstream/normalization (not API routes)
 src/
   components/              # app shell, map/search, detail/review, Realtime UI
   hooks/                   # auth, Feed/MY data, Realtime, marker lifecycle
@@ -51,7 +52,7 @@ supabase/
               → MY에서 내 통계와 방문 기록 확인
 ```
 
-현재 MVP에서는 이메일 확인 없이 nickname, 이메일, 비밀번호, 비밀번호 확인만 입력하면 가입과 동시에 로그인됩니다. 이메일 확인이 필요해지면 Supabase Auth 설정과 가입 완료 UX를 함께 다시 활성화합니다. 사용자에게 profile이 없을 때만 nickname 설정 화면이 나타나며, MY에서 nickname 변경과 로그아웃을 할 수 있습니다. Session 확인이 끝나기 전에는 지도 route를 렌더링하지 않습니다.
+로컬 기본 설정은 이메일 확인 없이 가입과 동시에 로그인됩니다. 운영 Supabase에서 이메일 확인을 켜면 가입 성공 후 이메일 인증 안내 화면을 표시하며, session이 없다는 이유로 재가입을 요청하지 않습니다. 인증 메일 링크는 Supabase Auth의 Site URL/Redirect URLs에 실제 앱 주소를 설정해야 합니다. 사용자에게 profile이 없을 때만 nickname 설정 화면이 나타나며, MY에서 nickname 변경과 로그아웃을 할 수 있습니다. Session 확인이 끝나기 전에는 지도 route를 렌더링하지 않습니다.
 
 `vercel.json`은 `/login`, `/signup`, `/feed`, `/my`, `/restaurants/:id`, `/profiles/:id` 직접 접근을 SPA entry로 rewrite합니다. `/api/naver-search`와 `/api/naver-geocode` function route는 rewrite 대상에 포함하지 않습니다.
 
@@ -68,7 +69,7 @@ supabase/
 
 ## 로컬 설정
 
-Node.js 20 이상과 npm이 필요합니다.
+Node.js 22.12+ (22.x) 또는 24+ LTS와 npm이 필요합니다. 수정 검증 환경은 Node.js 24.11입니다.
 
 ```bash
 npm install
@@ -84,6 +85,7 @@ npm run dev
 npm run dev        # UI + local search API
 npm run lint       # ESLint
 npm run typecheck  # TypeScript project check
+npm test           # isolated PostgreSQL/RLS + API/auth/mutation regression tests
 npm run build      # typecheck + production Vite build
 npm run preview    # built frontend preview (Vercel API는 포함하지 않음)
 ```
@@ -103,6 +105,8 @@ npm run preview    # built frontend preview (Vercel API는 포함하지 않음)
 NAVER Maps credential과 NAVER API HUB credential은 별개입니다. 지도 SDK는 browser-visible Client ID를 사용하지만 Geocoding과 API HUB Client Secret은 항상 server proxy에만 둡니다. server-only 변수에는 절대 `VITE_` prefix를 붙이지 않습니다.
 
 `VITE_` 변수는 browser bundle에 포함될 수 있습니다. 따라서 Supabase browser client에는 URL과 publishable key만 사용하고 `service_role`, `sb_secret`, database password, access token을 넣지 않습니다. `.env.local`과 `.env.*`는 Git에서 제외하며 `.env.example`만 빈 template으로 commit합니다.
+
+서버도 같은 Supabase URL/publishable key를 사용해 요청의 `Authorization: Bearer <session access token>`을 `auth.getUser(token)`으로 검증합니다. 세 NAVER proxy는 로그인한 비익명 사용자만 호출할 수 있고, 모든 endpoint와 서버 인스턴스가 사용자별 분당 60회/UTC 하루 1,000회 한도를 공유합니다. 카운터는 Postgres에서 원자적으로 갱신하며 인증·quota 확인이 실패하면 NAVER 호출을 차단합니다. 한도 초과는 `429`와 `Retry-After`를 반환합니다. 별도 service-role secret은 필요하지 않습니다. 이는 사용자별 제한이며, 여러 계정의 합산/IP별 남용 방지는 운영 환경의 edge firewall 설정으로 별도 구성할 수 있습니다.
 
 ## NAVER 구현 상태
 
@@ -146,7 +150,7 @@ NAVER Maps credential과 NAVER API HUB credential은 별개입니다. 지도 SDK
 
 Restaurant 삭제는 review가 있을 때 `restrict`하여 실수로 review가 함께 지워지지 않게 합니다. Review 삭제 시에만 photo metadata가 cascade됩니다. NAVER Local Search에는 안정적인 place ID 필드가 없으므로 존재하지 않는 ID를 만들지 않고, source + 공백/대소문자를 정규화한 음식점명과 도로명(없으면 지번) 주소 조합으로 단순 중복을 막습니다. fuzzy matching은 하지 않습니다.
 
-검색 결과 선택 자체는 DB를 변경하지 않습니다. 사용자가 후기를 제출할 때 `create_visit_review` security-invoker RPC가 기존 `find_or_create_restaurant`를 호출하고 review를 같은 transaction에서 생성하거나 갱신합니다. `(source, source_key)`와 `(user_id, restaurant_id)` unique constraint를 함께 사용하므로 음식점은 중복 생성되지 않고, 같은 사용자가 같은 장소를 다시 저장하면 기존 후기 하나를 덮어씁니다. Service role은 사용하지 않습니다.
+검색 결과 선택 자체는 DB를 변경하지 않습니다. 사용자가 후기를 제출할 때 `create_visit_review` security-invoker RPC가 기존 `find_or_create_restaurant`를 호출하고 review를 같은 transaction에서 생성합니다. `(source, source_key)`와 `(user_id, restaurant_id)` unique constraint를 사용하며, 중복 후기는 `23505 / REVIEW_ALREADY_EXISTS`로 거절해 기존 평점·내용·방문일을 보존합니다. 검색 화면은 이미 아는 장소의 내 후기를 수정 화면으로 연결하며, 오래된 목록이나 동시 제출로 충돌하면 MY에서 기존 후기를 수정하도록 안내합니다. 수정은 별도 `updateReview` 경로를 사용합니다.
 
 `list_restaurants_with_review_stats`는 restaurant 목록, 평균 평점, 리뷰 수, 대표 사진 경로를 한 번에 반환해 marker별 N+1 조회를 피합니다. `list_restaurant_reviews`는 작성자 nickname과 사진 metadata를 함께 반환합니다. `list_recent_reviews`, `list_my_reviews`, `list_user_reviews`는 profile, restaurant, photo를 관계 조회한 뒤 `created_at DESC`로 20개씩 반환합니다. `get_my_review_stats`와 `get_user_review_stats`는 distinct 음식점, review, photo, 평균 별점을 정확히 집계하고, `list_user_restaurant_ids`는 작성자 지도 filter의 marker 대상을 반환합니다. 평균 평점은 리뷰가 없을 때 `null`로 유지합니다.
 
@@ -170,7 +174,9 @@ Restaurant 삭제는 review가 있을 때 `restrict`하여 실수로 review가 �
 - Restaurant은 인증 사용자만 본인 `created_by`로 생성하며 수정/삭제 policy는 아직 없습니다.
 - Review는 `user_id = auth.uid()`인 작성자만 생성·수정·삭제합니다.
 - Photo metadata는 연결된 review 작성자만 생성·삭제합니다.
-- private `review-images` object는 인증 사용자가 읽고, 연결된 본인 review 경로에만 생성·삭제합니다.
+- private `review-images` object는 인증 사용자가 읽고, 본인 review에 예약한 경로에만 생성합니다. 참조 중인 object는 직접 삭제할 수 없으며, metadata 삭제 후 본인의 cleanup job이 있을 때만 삭제합니다.
+- `review_image_cleanup`은 본인 작업만 조회할 수 있습니다. 예약·완료 RPC는 소유권/경로를 검사하며 직접 table 쓰기는 허용하지 않습니다.
+- `private.naver_api_usage`는 직접 접근할 수 없고, quota RPC만 현재 사용자의 카운터를 갱신합니다.
 
 현재 MVP policy는 별도 승인 없이 “인증된 모든 사용자”가 서비스를 사용하는 범위입니다. 관리자 승인, allowlist, invitation workflow는 사용하지 않습니다.
 
@@ -199,19 +205,29 @@ Supabase CLI는 dev dependency로 고정되어 항상 `npx supabase ...`로 실�
 
 `supabase/seed.sql`은 현재 의도적으로 비어 있습니다. 실제 사용자나 개인 방문 데이터는 seed에 넣지 않습니다.
 
+### 2026-09-21 변경 적용 순서와 검증
+
+`npm test`는 PGlite의 임시 PostgreSQL에 전체 migration을 적용하고 실제 RLS/trigger/RPC를 검증합니다. Supabase의 auth/storage 기본 테이블과 helper만 테스트 fixture로 제공하며, 사용하지 않는 pgcrypto extension 선언은 제외합니다. Auth·Storage HTTP 장애는 mock으로 검증합니다. 실제 원격 DB나 파일은 건드리지 않습니다.
+
+배포 시 `20260921090000`, `20260921091000`, `20260921092000` migration 세 개를 먼저 검토/적용한 뒤 프런트엔드와 Vercel Function을 함께 배포합니다. migration 없이 새 코드를 배포하면 quota/업로드 RPC가 없어서 검색과 사진 업로드가 차단됩니다. 기존 열린 탭은 새 업로드 예약 규칙을 모르므로 배포 후 새로고침이 필요합니다. 원격 적용 후 로그인/중복 후기/사진 추가·삭제와 비로그인 API의 `401`을 smoke test합니다.
+
 ## Review 사진 Storage
 
 private `review-images` bucket을 사용합니다.
 
 ```text
-사용자 이미지 → browser resize/compression → Supabase Storage
+사용자 이미지 → browser resize/compression → 업로드 정리 예약 → Supabase Storage
              → review_photos에 storage_path/sort_order 저장
              → 만료 1시간 signed URL로 표시
 ```
 
 사진은 review당 최대 5장입니다. 파일 선택은 `image/*`와 모바일 HEIC/HEIF 입력을 열어 두고, 브라우저가 실제로 해석할 수 있는 사진을 긴 변 최대 1440px로 줄입니다. WebP quality 0.78을 우선 사용하고 브라우저 encoder 동작에 따라 JPEG quality 0.82 또는 PNG로 안전하게 대체합니다. 반환된 binary signature를 검사해 실제 형식과 확장자를 일치시킨 뒤 `<user_id>/<review_id>/<uuid>.<webp|jpg|png>`에 저장하므로 일부 iOS/Android 브라우저가 요청과 다른 MIME을 반환해도 업로드할 수 있습니다. 선택 즉시 thumbnail을 표시하며 브라우저가 읽을 수 없는 형식만 문맥 오류로 안내합니다. 이미지 binary는 PostgreSQL column에 저장하지 않습니다.
 
-사진 업로드는 핵심 후기와 분리해 순차 처리합니다. 새 후기의 사진 묶음 중 하나라도 실패하면 그 묶음에서 이미 올라간 object와 metadata를 되돌리고 편집창에 재시도 가능한 오류를 표시합니다. Feed/MY/detail은 사진별 signed URL을 경로 기준으로 연결하며 Storage signing이 일시적으로 실패해도 후기 text는 계속 표시합니다. Review 삭제 시 Storage object를 먼저 삭제한 뒤 photo metadata와 review를 삭제해 실제 object가 남지 않게 합니다.
+사진 업로드는 핵심 후기와 분리해 순차 처리합니다. 업로드 전에 DB에 24시간 뒤 만료되는 정리 예약을 기록하고, metadata 저장과 예약 해제를 같은 transaction에서 처리합니다. 업로드/metadata 실패 시 예약을 즉시 정리 대상으로 바꾸며, 탭 종료나 네트워크 단절로 취소하지 못한 예약도 만료 후 정리합니다. 일부 사진이 실패해도 이미 저장된 후기와 사진은 보존하고, 알림을 표시한 뒤 수정 화면에서 빠진 사진을 추가하게 합니다. metadata 응답만 유실된 경우에도 정상 사진을 삭제하지 않습니다.
+
+후기/사진 삭제는 DB row 삭제와 cleanup job 생성을 같은 transaction에서 먼저 확정합니다. DB 작업이 실패하면 파일은 보존됩니다. 이후 Storage 파일을 정리하고 실제 object 부재를 확인한 작업만 queue에서 지웁니다. 정리 실패는 로그인/네트워크 복구/접속 중 60초 간격으로 최대 50개씩 재시도합니다. 정리 예약은 DB에 남으므로 사용자가 다시 접속하지 않으면 물리적인 파일 삭제는 지연될 수 있습니다. 즉시 또는 무인 정리가 필요하면 이 queue를 처리하는 서버 worker를 추가합니다. 이전 버전의 고아 파일도 migration에서 24시간 유예 후 정리 대상으로 등록합니다.
+
+Feed/MY/detail은 사진별 signed URL을 경로 기준으로 연결하며 Storage signing이 일시적으로 실패해도 후기 text는 계속 표시합니다.
 
 ## Production과 향후 선택 기능
 

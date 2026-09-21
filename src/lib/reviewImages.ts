@@ -1,5 +1,6 @@
 import type { ReviewPhoto } from '../types/database'
 import { getSupabaseClient } from './supabase'
+import { flushReviewImageCleanup } from './reviewImageCleanup'
 
 export const MAX_REVIEW_PHOTOS = 5
 const MAX_SOURCE_FILE_SIZE = 25 * 1024 * 1024
@@ -241,6 +242,11 @@ export async function uploadReviewImages(
       onProgress?.({ phase: 'processing', current: index + 1, total: files.length })
       const prepared = await preprocessImage(file)
       storagePath = `${userId}/${reviewId}/${crypto.randomUUID()}.${prepared.extension}`
+      const { error: reservationError } = await getSupabaseClient().rpc(
+        'reserve_review_image_upload',
+        { p_review_id: reviewId, p_storage_path: storagePath },
+      )
+      if (reservationError) throw new ReviewImageError('사진 업로드를 준비하지 못했습니다.')
       onProgress?.({ phase: 'uploading', current: index + 1, total: files.length })
 
       const { error: uploadError } = await getSupabaseClient()
@@ -262,10 +268,6 @@ export async function uploadReviewImages(
         .select('id, review_id, storage_path, sort_order')
         .single()
       if (metadataError || !metadata) {
-        await getSupabaseClient().storage.from(REVIEW_IMAGE_BUCKET).remove([
-          storagePath,
-        ])
-        storagePath = null
         throw new ReviewImageError('사진 정보를 저장하지 못했습니다.')
       }
 
@@ -278,21 +280,22 @@ export async function uploadReviewImages(
       })
     } catch (error) {
       if (storagePath) {
-        await getSupabaseClient().storage.from(REVIEW_IMAGE_BUCKET).remove([
-          storagePath,
-        ])
-      }
-      if (uploadedPhotos.length > 0) {
         try {
-          await removeReviewImages(uploadedPhotos)
+          await getSupabaseClient().rpc('cancel_review_image_upload', {
+            p_storage_path: storagePath,
+          })
         } catch {
-          // The original upload error is more useful to the user.
+          // The upload reservation expires after 24 hours even if cancellation fails.
         }
+        void flushReviewImageCleanup()
       }
+      // Keep photos already committed. A lost metadata response may also mean
+      // the last photo was saved; its reservation was removed atomically.
       throw new ReviewImageError(
-        error instanceof ReviewImageError
+        (error instanceof ReviewImageError
           ? `${file.name}: ${error.message}`
-          : `${file.name} 사진을 올리지 못했습니다. 다시 시도해 주세요.`,
+          : `${file.name} 사진을 올리지 못했습니다.`) +
+          ' 저장된 사진을 확인한 뒤 빠진 사진을 추가해 주세요.',
       )
     }
   }
@@ -303,15 +306,6 @@ export async function uploadReviewImages(
 export async function removeReviewImages(photos: ReviewPhoto[]): Promise<void> {
   if (photos.length === 0) return
 
-  const { error: storageError } = await getSupabaseClient()
-    .storage.from(REVIEW_IMAGE_BUCKET)
-    .remove(photos.map((photo) => photo.storagePath))
-  if (storageError) {
-    throw new ReviewImageError(
-      '사진을 삭제하지 못했습니다. 기록은 그대로 유지했습니다.',
-    )
-  }
-
   const { error: metadataError } = await getSupabaseClient()
     .from('review_photos')
     .delete()
@@ -320,8 +314,9 @@ export async function removeReviewImages(photos: ReviewPhoto[]): Promise<void> {
       photos.map((photo) => photo.id),
     )
   if (metadataError) {
-    throw new ReviewImageError('사진 정보를 정리하지 못했습니다.')
+    throw new ReviewImageError('사진을 삭제하지 못했습니다. 기존 사진은 유지했습니다.')
   }
+  void flushReviewImageCleanup()
 }
 
 export async function createSignedReviewImageUrls(

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useReviewImageCleanup } from '../hooks/useReviewImageCleanup'
 import { loadProfile, saveProfile } from '../lib/profiles'
 import type { Profile } from '../types/database'
 import { AppShell } from './AppShell'
@@ -24,6 +25,7 @@ interface ProfileState {
 
 export function AuthenticatedApp() {
   const { user, isLoading, errorMessage: authError } = useAuth()
+  useReviewImageCleanup(user?.id)
   const location = useLocation()
   const [reloadKey, setReloadKey] = useState(0)
   const [profileState, setProfileState] = useState<ProfileState>({

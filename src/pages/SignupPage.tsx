@@ -13,6 +13,7 @@ export function SignupPage() {
   const [nickname, setNickname] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [confirmationEmail, setConfirmationEmail] = useState('')
 
   if (isLoading) {
     return <FullScreenState title="로그인 상태를 확인하고 있어요" />
@@ -40,8 +41,14 @@ export function SignupPage() {
     setMessage('')
 
     try {
-      await signUpWithEmail(email.trim(), password, trimmedNickname)
-      navigate('/', { replace: true })
+      const result = await signUpWithEmail(email.trim(), password, trimmedNickname)
+      if (result.requiresEmailConfirmation) {
+        setConfirmationEmail(email.trim())
+        setPassword('')
+        setPasswordConfirmation('')
+      } else {
+        navigate('/', { replace: true })
+      }
     } catch (error) {
       setMessage(
         error instanceof AuthActionError
@@ -53,6 +60,18 @@ export function SignupPage() {
     }
   }
 
+  if (confirmationEmail) {
+    return (
+      <main className="auth-page">
+        <section className="auth-card" aria-labelledby="confirmation-title">
+          <h1 id="confirmation-title">이메일을 확인해 주세요</h1>
+          <p role="status">{confirmationEmail}로 전송된 가입 확인 링크를 열어 주세요. 인증을 마치면 로그인할 수 있습니다.</p>
+          <Link className="primary-button" to="/login">로그인으로 이동</Link>
+        </section>
+      </main>
+    )
+  }
+
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="signup-title">
@@ -60,7 +79,7 @@ export function SignupPage() {
           whomadethis
         </Link>
         <h1 id="signup-title">회원가입</h1>
-        <p>계정을 만들면 바로 맛집 지도를 함께 사용할 수 있어요.</p>
+        <p>계정을 만들고 친구들과 맛집 지도를 함께 사용해 보세요.</p>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <label htmlFor="signup-nickname">닉네임</label>

@@ -3,6 +3,7 @@ import type { GeocodeResponse } from '../types/naverGeocode'
 import type { Restaurant } from '../types/database'
 import { getSupabaseClient } from './supabase'
 import { createSignedReviewImageUrls } from './reviewImages'
+import { authenticatedFetch } from './authenticatedFetch'
 
 interface RestaurantRow {
   id: string
@@ -57,7 +58,7 @@ async function geocodeAddress(address: string): Promise<GeocodeResponse> {
 
 async function requestGeocodeAddress(address: string): Promise<GeocodeResponse> {
   try {
-    const response = await fetch(
+    const response = await authenticatedFetch(
       `/api/naver-geocode?address=${encodeURIComponent(address)}`,
     )
     let body: unknown

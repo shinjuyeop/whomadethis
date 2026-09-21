@@ -1,7 +1,8 @@
 import type { RestaurantSearchResult } from '../types/naverSearch'
 import type { Review, ReviewPhoto } from '../types/database'
 import { resolveRestaurantCoordinates } from './restaurants'
-import { createSignedReviewImageUrls, removeReviewImages } from './reviewImages'
+import { createSignedReviewImageUrls } from './reviewImages'
+import { flushReviewImageCleanup } from './reviewImageCleanup'
 import { getSupabaseClient } from './supabase'
 
 interface CreateReviewRow {
@@ -107,6 +108,11 @@ export async function createVisitReview(
     .single()
 
   if (error || !data) {
+    if (error?.code === '23505') {
+      throw new ReviewMutationError(
+        '이미 작성한 후기가 있습니다. 기존 내용은 유지했습니다. 창을 닫고 MY에서 해당 후기를 수정해 주세요.',
+      )
+    }
     throw new ReviewMutationError(
       '방문 기록을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
     )
@@ -200,8 +206,6 @@ export async function updateReview(
 }
 
 export async function deleteReview(review: Review): Promise<void> {
-  await removeReviewImages(review.photos)
-
   const { data, error } = await getSupabaseClient()
     .from('reviews')
     .delete()
@@ -212,4 +216,5 @@ export async function deleteReview(review: Review): Promise<void> {
   if (error || !data) {
     throw new ReviewMutationError('방문 기록을 삭제하지 못했습니다.')
   }
+  void flushReviewImageCleanup()
 }

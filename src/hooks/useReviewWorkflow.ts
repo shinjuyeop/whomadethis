@@ -89,6 +89,7 @@ export function useReviewWorkflow({
         }
       : editor.target
     const created = await createVisitReview(target, submission.fields)
+    let message = '후기를 저장했습니다.'
 
     if (submission.newFiles.length > 0) {
       try {
@@ -101,17 +102,15 @@ export function useReviewWorkflow({
           onProgress,
         )
       } catch (error) {
-        throw new ReviewImageError(
-          error instanceof ReviewImageError
-            ? `후기는 저장됐지만 ${error.message}`
-            : '후기는 저장됐지만 사진을 올리지 못했습니다. 다시 시도해 주세요.',
-        )
+        message = error instanceof ReviewImageError
+          ? `후기는 저장됐지만 ${error.message}`
+          : '후기는 저장됐지만 사진을 올리지 못했습니다. 후기 수정에서 사진을 추가해 주세요.'
       }
     }
 
     await onSaved({
       restaurantId: created.restaurantId,
-      message: '후기를 저장했습니다.',
+      message,
     })
     setEditor(null)
   }

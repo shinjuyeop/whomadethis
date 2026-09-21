@@ -52,12 +52,10 @@ export async function signUpWithEmail(
   }
 
   if (!data.session) {
-    throw new AuthActionError(
-      '회원가입 후 로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-    )
+    return { requiresEmailConfirmation: true as const }
   }
 
-  return data.session
+  return { requiresEmailConfirmation: false as const, session: data.session }
 }
 
 export async function signOut() {
