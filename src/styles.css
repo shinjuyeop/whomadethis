@@ -1511,6 +1511,13 @@ a {
   padding: 24px 12px;
   border: 0;
   background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.auth-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
 }
 
 .auth-wordmark {

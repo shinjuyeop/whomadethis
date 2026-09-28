@@ -1,13 +1,65 @@
-import { beforeEach, expect, it, vi } from 'vitest'
-import { signUpWithEmail } from '../src/lib/auth'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { requestPasswordReset, signUpWithEmail, updatePassword } from '../src/lib/auth'
 import { authenticatedFetch } from '../src/lib/authenticatedFetch'
 
-const mocks = vi.hoisted(() => ({ signUp: vi.fn(), getSession: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  signUp: vi.fn(),
+  getSession: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
+  updateUser: vi.fn(),
+}))
 vi.mock('../src/lib/supabase', () => ({
   getSupabaseClient: () => ({ auth: mocks }),
 }))
 beforeEach(() => {
   vi.restoreAllMocks()
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+it('sends recovery mail back to the password page on the current app origin', async () => {
+  vi.stubGlobal('window', { location: { origin: 'https://whomadethis.example' } })
+  mocks.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null })
+
+  await requestPasswordReset(' friend@example.com ')
+
+  expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith('friend@example.com', {
+    redirectTo: 'https://whomadethis.example/reset-password',
+  })
+})
+
+it('does not reveal whether an email belongs to an account', async () => {
+  vi.stubGlobal('window', { location: { origin: 'https://whomadethis.example' } })
+  mocks.resetPasswordForEmail.mockResolvedValue({ error: { code: 'user_not_found' } })
+
+  await expect(requestPasswordReset('unknown@example.com')).resolves.toBeUndefined()
+})
+
+it('reports delivery rate limits instead of claiming the recovery mail was sent', async () => {
+  vi.stubGlobal('window', { location: { origin: 'https://whomadethis.example' } })
+  mocks.resetPasswordForEmail.mockResolvedValue({ error: { code: 'over_email_send_rate_limit' } })
+
+  await expect(requestPasswordReset('friend@example.com')).rejects.toThrow('요청이 많습니다')
+})
+
+it('changes the password of the authenticated user without trimming it', async () => {
+  mocks.updateUser.mockResolvedValue({ data: { user: { id: 'recovered-user' } }, error: null })
+
+  await updatePassword(' new password ')
+
+  expect(mocks.updateUser).toHaveBeenCalledWith({ password: ' new password ' })
+})
+
+it.each([
+  ['same_password', '기존 비밀번호와 다른'],
+  ['weak_password', '더 안전한 비밀번호'],
+  ['session_not_found', '복구 메일을 다시 요청'],
+  ['reauthentication_needed', '복구 메일을 다시 요청'],
+])('reports password update failure %s without showing success', async (code, message) => {
+  mocks.updateUser.mockResolvedValue({ error: { code } })
+
+  await expect(updatePassword('replacement-password')).rejects.toThrow(message)
 })
 
 it('treats signup requiring email confirmation as a successful pending signup', async () => {

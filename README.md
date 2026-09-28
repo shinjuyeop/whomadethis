@@ -54,7 +54,22 @@ supabase/
 
 로컬 기본 설정은 이메일 확인 없이 가입과 동시에 로그인됩니다. 운영 Supabase에서 이메일 확인을 켜면 가입 성공 후 이메일 인증 안내 화면을 표시하며, session이 없다는 이유로 재가입을 요청하지 않습니다. 인증 메일 링크는 Supabase Auth의 Site URL/Redirect URLs에 실제 앱 주소를 설정해야 합니다. 사용자에게 profile이 없을 때만 nickname 설정 화면이 나타나며, MY에서 nickname 변경과 로그아웃을 할 수 있습니다. Session 확인이 끝나기 전에는 지도 route를 렌더링하지 않습니다.
 
-`vercel.json`은 `/login`, `/signup`, `/feed`, `/my`, `/restaurants/:id`, `/profiles/:id` 직접 접근을 SPA entry로 rewrite합니다. `/api/naver-search`와 `/api/naver-geocode` function route는 rewrite 대상에 포함하지 않습니다.
+로그인 화면의 **비밀번호를 잊으셨나요?** → 가입 이메일 입력 → 복구 메일의 링크 → 새 비밀번호 설정으로 계정을 복구할 수 있습니다. 존재하지 않는 이메일에도 동일한 요청 완료 안내를 표시합니다. 복구 링크로 인증되면 새 비밀번호 화면에 머물고, 저장 후 지도에 진입합니다. 만료되거나 유효하지 않은 링크는 기존 로그인 session이 있어도 변경 form을 표시하지 않고 메일 재요청을 안내합니다.
+
+`vercel.json`은 `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/feed`, `/my`, `/restaurants/:id`, `/profiles/:id` 직접 접근을 SPA entry로 rewrite합니다. `/api/naver-search`와 `/api/naver-geocode` function route는 rewrite 대상에 포함하지 않습니다.
+
+### 운영 비밀번호 복구 설정
+
+앱 배포와 별도로 운영 Supabase 프로젝트에 다음 설정이 필요합니다. 로컬 `supabase/config.toml` 수정만으로 운영 설정이 바뀌지는 않습니다.
+
+2026-09-28 운영 프로젝트 `broqlcvinkncyjxxpmlv`에 Site URL `https://whomadethis-xi.vercel.app`과 Redirect URL `https://whomadethis-xi.vercel.app/reset-password`를 적용하고 다시 조회해 확인했습니다. 복구 메일 template은 `{{ .ConfirmationURL }}`을 사용합니다. Gmail SMTP(`smtp.gmail.com:587`)의 TLS 연결 및 계정 인증을 확인한 뒤 운영 Supabase에 등록했고, 발신자 표시 이름은 `whomadethis`, 프로젝트 이메일 발송 한도는 시간당 30건으로 설정했습니다. 인증 정보는 Git에서 제외된 `.env.smtp.local`에만 보관하며 운영 설정에 적용했습니다. 실제 테스트 메일은 아직 보내지 않았으며, 복구 화면 배포와 실제 메일 수신 검증이 남아 있습니다.
+
+1. **Authentication → URL Configuration**에서 Site URL을 실제 서비스 주소로 설정하고, Redirect URLs에 `https://실제서비스도메인/reset-password`를 정확히 등록합니다. 앱은 메일을 요청한 페이지의 origin에 `/reset-password`를 붙여 요청하므로 별도 도메인이나 preview 환경도 사용한다면 각각 등록해야 합니다.
+2. **Authentication의 SMTP 설정**에서 발송 서비스의 SMTP host, port, 사용자명, 비밀번호, 발신 주소를 설정합니다. Supabase 기본 발송 서비스는 프로젝트 팀원 주소만 허용하므로 일반 사용자의 복구 메일에는 custom SMTP가 필요합니다. SMTP credential은 Supabase에 설정하며 `VITE_` 환경변수나 browser 코드에 넣지 않습니다. [공식 SMTP 안내](https://supabase.com/docs/guides/auth/auth-smtp)
+3. **Email Templates → Reset Password**의 링크는 기본 `{{ .ConfirmationURL }}`을 유지합니다. 단순 앱 주소로 바꾸면 링크 인증이 생략됩니다. [공식 복구 흐름](https://supabase.com/docs/guides/auth/passwords#resetting-a-password)
+4. 배포 후 테스트 계정으로 복구 메일 수신 → 링크 열기 → 새 비밀번호 저장 → 로그아웃 → 새 비밀번호 로그인까지 확인합니다. 사용한 링크 재접속과 만료된 링크의 재요청 안내도 확인합니다.
+
+로컬 Supabase는 Vite 기본 주소인 `http://localhost:5173`과 `http://127.0.0.1:5173`의 복구 URL을 허용합니다. 포트를 바꾸면 redirect 설정도 맞춰 주세요. 로컬 발송 메일은 `supabase status`에 표시되는 로컬 메일함(기본 포트 `54324`)에서 확인할 수 있습니다.
 
 ## Routes
 
@@ -66,6 +81,8 @@ supabase/
 | `/profiles/:id` | 작성자의 공개 통계, 작성 후기와 작성자별 지도 filter 진입 |
 | `/my` | 닉네임, 내 통계, 클릭해서 수정하는 내 최근 후기, 로그아웃 |
 | `/login`, `/signup` | 이메일/비밀번호 Auth와 nickname 가입 |
+| `/forgot-password` | 가입 이메일로 비밀번호 복구 메일 요청 |
+| `/reset-password` | 복구 링크 인증 후 새 비밀번호 설정, 만료 시 재요청 안내 |
 
 ## 로컬 설정
 

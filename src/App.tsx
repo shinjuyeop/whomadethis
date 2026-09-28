@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthenticatedApp } from './components/AuthenticatedApp'
 import { HomePage } from './pages/HomePage'
 import { FeedPage } from './pages/FeedPage'
@@ -8,12 +8,29 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { SignupPage } from './pages/SignupPage'
 import { RestaurantPage } from './pages/RestaurantPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { useAuth } from './hooks/useAuth'
 
 export default function App() {
+  const { isPasswordRecovery, isLoading } = useAuth()
+  const location = useLocation()
+
+  if (
+    isPasswordRecovery &&
+    !isLoading &&
+    location.pathname !== '/reset-password' &&
+    location.pathname !== '/forgot-password'
+  ) {
+    return <Navigate to="/reset-password" replace />
+  }
+
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<AuthenticatedApp />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/feed" element={<FeedPage />} />

@@ -6,6 +6,9 @@ export interface AuthContextValue {
   user: User | null
   isLoading: boolean
   errorMessage: string | null
+  isPasswordRecovery: boolean
+  recoveryError: string | null
+  completePasswordRecovery: () => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
