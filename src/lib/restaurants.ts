@@ -2,7 +2,6 @@ import type { RestaurantSearchResult } from '../types/naverSearch'
 import type { GeocodeResponse } from '../types/naverGeocode'
 import type { Restaurant } from '../types/database'
 import { getSupabaseClient } from './supabase'
-import { createSignedReviewImageUrls } from './reviewImages'
 import { authenticatedFetch } from './authenticatedFetch'
 
 interface RestaurantRow {
@@ -20,7 +19,6 @@ interface RestaurantRow {
   created_at: string
   average_rating: number | null
   review_count: number
-  cover_photo_path: string | null
 }
 
 const LOCATION_NOT_FOUND_MESSAGE = '이 장소의 위치를 확인하지 못했습니다.'
@@ -98,10 +96,7 @@ export async function resolveRestaurantCoordinates(
   return geocodeAddress(address)
 }
 
-function toRestaurant(
-  row: RestaurantRow,
-  signedUrls: Map<string, string>,
-): Restaurant {
+function toRestaurant(row: RestaurantRow): Restaurant {
   return {
     id: row.id,
     name: row.name,
@@ -118,20 +113,6 @@ function toRestaurant(
     averageRating:
       row.average_rating === null ? null : Number(row.average_rating),
     reviewCount: Number(row.review_count),
-    coverPhotoUrl: row.cover_photo_path
-      ? signedUrls.get(row.cover_photo_path) ?? null
-      : null,
-  }
-}
-
-async function signedCoverUrls(rows: RestaurantRow[]) {
-  const paths = rows.flatMap((row) =>
-    row.cover_photo_path ? [row.cover_photo_path] : [],
-  )
-  try {
-    return await createSignedReviewImageUrls(paths)
-  } catch {
-    return new Map<string, string>()
   }
 }
 
@@ -145,8 +126,7 @@ export async function loadRestaurants(): Promise<Restaurant[]> {
   }
 
   const rows = (data ?? []) as RestaurantRow[]
-  const signedUrls = await signedCoverUrls(rows)
-  return rows.map((row) => toRestaurant(row, signedUrls))
+  return rows.map(toRestaurant)
 }
 
 export async function loadRestaurant(
@@ -163,7 +143,5 @@ export async function loadRestaurant(
   }
   if (!data) return null
 
-  const row = data as RestaurantRow
-  const signedUrls = await signedCoverUrls([row])
-  return toRestaurant(row, signedUrls)
+  return toRestaurant(data as RestaurantRow)
 }

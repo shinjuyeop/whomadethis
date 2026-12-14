@@ -1,5 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { isLikelyKoreanAddress } from '../lib/addressSearch'
+import { restaurantLink } from '../lib/restaurantNavigation'
 import { hasMeaningfulViewportChange } from '../lib/mapDistance'
 import {
   SearchRequestError,
@@ -7,6 +9,7 @@ import {
   searchRestaurantsInViewport,
 } from '../lib/naverSearch'
 import type { MapViewport } from '../types/map'
+import type { Restaurant } from '../types/database'
 import type {
   LocatedRestaurantSearchResult,
   RestaurantSearchResponse,
@@ -18,6 +21,7 @@ interface RestaurantSearchProps {
   viewport: MapViewport | null
   manualLocation: LocatedRestaurantSearchResult | null
   onLocate: (restaurant: RestaurantSearchResult) => void | Promise<void>
+  findRestaurant: (result: RestaurantSearchResult) => Restaurant | undefined
   onLocateAddress: (address: string) => Promise<void>
   onReview: (restaurant: RestaurantSearchResult) => void | Promise<void>
   onManualReview: () => void
@@ -32,12 +36,14 @@ export function RestaurantSearch({
   viewport,
   manualLocation,
   onLocate,
+  findRestaurant,
   onLocateAddress,
   onReview,
   onManualReview,
   onClearLocation,
   onResultsVisibilityChange,
 }: RestaurantSearchProps) {
+  const location = useLocation()
   const inputRef = useRef<HTMLInputElement>(null)
   const searchRequestRef = useRef(0)
   const [query, setQuery] = useState('')
@@ -265,25 +271,39 @@ export function RestaurantSearch({
                 <ul>
                   {result.items.map((item, index) => {
                     const key = `${item.longitude}-${item.latitude}-${item.title}-${index}`
+                    const restaurant = findRestaurant(item)
+                    const summary = (
+                      <span className="search-result-copy">
+                        <strong>{item.title}</strong>
+                        <span>{item.roadAddress || item.address || '주소 정보 없음'}</span>
+                        <small>
+                          {restaurant
+                            ? `친구들의 후기 ${restaurant.reviewCount}개`
+                            : item.category || '음식점'}
+                        </small>
+                      </span>
+                    )
                     return (
                       <li key={key}>
-                        <button
-                          className="search-result-location"
-                          type="button"
-                          disabled={isLocatingResult}
-                          aria-label={`${item.title} 위치 보기`}
-                          onClick={() => void handleLocate(item)}
-                        >
-                          <span className="search-result-copy">
-                            <strong>{item.title}</strong>
-                            <span>
-                              {item.roadAddress ||
-                                item.address ||
-                                '주소 정보 없음'}
-                            </span>
-                            <small>{item.category || '음식점'}</small>
-                          </span>
-                        </button>
+                        {restaurant ? (
+                          <Link
+                            className="search-result-location"
+                            aria-label={`${item.title} 상세 보기`}
+                            {...restaurantLink(restaurant.id, location, '검색 결과')}
+                          >
+                            {summary}
+                          </Link>
+                        ) : (
+                          <button
+                            className="search-result-location"
+                            type="button"
+                            disabled={isLocatingResult}
+                            aria-label={`${item.title} 위치 보기`}
+                            onClick={() => void handleLocate(item)}
+                          >
+                            {summary}
+                          </button>
+                        )}
                         <button
                           className="search-result-review"
                           type="button"

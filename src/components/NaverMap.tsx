@@ -80,6 +80,7 @@ export function NaverMap({
   const currentLocationMarkerRef = useRef<NaverMarkerInstance | null>(null)
   const searchResultMarkerRef = useRef<NaverMarkerInstance | null>(null)
   const initialLocationRequestedRef = useRef(false)
+  const authorMapFittedRef = useRef(false)
   const [map, setMap] = useState<NaverMapInstance | null>(null)
   const clientId = import.meta.env.VITE_NAVER_MAP_CLIENT_ID?.trim()
   const [state, setState] = useState<MapState>(
@@ -262,12 +263,15 @@ export function NaverMap({
       state !== 'ready' ||
       !map ||
       !window.naver?.maps ||
+      authorMapFittedRef.current ||
       !focusRestaurants ||
       focusRestaurants.length === 0
     ) {
       return
     }
 
+    // Realtime updates replace the list. Keep the user's pan and zoom.
+    authorMapFittedRef.current = true
     const { maps } = window.naver
     if (focusRestaurants.length === 1) {
       map.setCenter(
@@ -290,23 +294,23 @@ export function NaverMap({
     )
   }, [focusRestaurants, map, state])
 
+  const selectedLatitude = selectedRestaurant?.latitude
+  const selectedLongitude = selectedRestaurant?.longitude
   useEffect(() => {
     if (
       state !== 'ready' ||
       !mapRef.current ||
       !window.naver?.maps ||
-      !selectedRestaurant
+      selectedLatitude === undefined ||
+      selectedLongitude === undefined
     ) {
       return
     }
     mapRef.current.setCenter(
-      new window.naver.maps.LatLng(
-        selectedRestaurant.latitude,
-        selectedRestaurant.longitude,
-      ),
+      new window.naver.maps.LatLng(selectedLatitude, selectedLongitude),
     )
     mapRef.current.setZoom(16)
-  }, [selectedRestaurant, state])
+  }, [selectedLatitude, selectedLongitude, state])
 
   useEffect(() => {
     searchResultMarkerRef.current?.setMap(null)
@@ -412,9 +416,7 @@ export function NaverMap({
       )}
       <div ref={containerRef} className="map-container" aria-label="음식점 지도" />
       {state === 'ready' && (
-        <div
-          className={`map-location-control${selectedRestaurant ? ' map-location-control--raised' : ''}`}
-        >
+        <div className="map-location-control">
           {locationMessage && (
             <p className="map-location-message" role="status">
               {locationMessage}

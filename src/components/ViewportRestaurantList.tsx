@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { restaurantLink } from '../lib/restaurantNavigation'
 import type { Restaurant } from '../types/database'
 import { AppIcon } from './AppIcon'
 
 interface RestaurantRowsProps {
   restaurants: Restaurant[]
-  onSelect: (restaurant: Restaurant) => void
 }
 
-function RestaurantRows({ restaurants, onSelect }: RestaurantRowsProps) {
+function RestaurantRows({ restaurants }: RestaurantRowsProps) {
+  const location = useLocation()
   return (
     <ul className="viewport-restaurant-list">
       {restaurants.map((restaurant) => {
@@ -15,14 +17,11 @@ function RestaurantRows({ restaurants, onSelect }: RestaurantRowsProps) {
           restaurant.reviewCount > 0 && restaurant.averageRating !== null
         return (
           <li key={restaurant.id}>
-            <button type="button" onClick={() => onSelect(restaurant)}>
+            <Link {...restaurantLink(restaurant.id, location, '이 지역의 기록')}>
               <span className="viewport-restaurant-copy">
                 <strong>{restaurant.name}</strong>
                 <small>
-                  {restaurant.category ||
-                    restaurant.roadAddress ||
-                    restaurant.address ||
-                    '음식점'}
+                  {restaurant.category?.replace(/\s*>\s*/g, ' · ') || '음식점'}
                 </small>
                 <span>
                   {restaurant.roadAddress ||
@@ -34,7 +33,7 @@ function RestaurantRows({ restaurants, onSelect }: RestaurantRowsProps) {
                 {hasRating && <strong>평균 {restaurant.averageRating?.toFixed(1)}</strong>}
                 <small>후기 {restaurant.reviewCount}</small>
               </span>
-            </button>
+            </Link>
           </li>
         )
       })}
@@ -49,7 +48,6 @@ interface ViewportRestaurantListProps extends RestaurantRowsProps {
 export function ViewportRestaurantList({
   restaurants,
   status,
-  onSelect,
 }: ViewportRestaurantListProps) {
   return (
     <section
@@ -58,7 +56,6 @@ export function ViewportRestaurantList({
     >
       <header>
         <div>
-          <p>현재 지도 안에서</p>
           <h2 id="viewport-restaurant-title">
             이 지역의 기록 <span>{restaurants.length}</span>
           </h2>
@@ -71,7 +68,7 @@ export function ViewportRestaurantList({
           지도를 움직여 친구들의 기록을 찾아보세요.
         </p>
       ) : (
-        <RestaurantRows restaurants={restaurants} onSelect={onSelect} />
+        <RestaurantRows restaurants={restaurants} />
       )}
     </section>
   )
@@ -79,20 +76,22 @@ export function ViewportRestaurantList({
 
 interface ViewportRestaurantSheetProps extends RestaurantRowsProps {
   onClose: () => void
+  inactive: boolean
 }
 
 export function ViewportRestaurantSheet({
   restaurants,
+  inactive,
   onClose,
-  onSelect,
 }: ViewportRestaurantSheetProps) {
   useEffect(() => {
+    if (inactive) return
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  }, [inactive, onClose])
 
   return (
     <div
@@ -110,7 +109,6 @@ export function ViewportRestaurantSheet({
         <span className="viewport-sheet-handle" aria-hidden="true" />
         <header>
           <div>
-            <p>현재 지도 안에서</p>
             <h2 id="viewport-sheet-title">이 지역의 기록</h2>
             <span>{restaurants.length}곳</span>
           </div>
@@ -123,7 +121,7 @@ export function ViewportRestaurantSheet({
             <AppIcon name="x" />
           </button>
         </header>
-        <RestaurantRows restaurants={restaurants} onSelect={onSelect} />
+        <RestaurantRows restaurants={restaurants} />
       </section>
     </div>
   )

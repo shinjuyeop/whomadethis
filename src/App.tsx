@@ -1,12 +1,11 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthenticatedApp } from './components/AuthenticatedApp'
-import { HomePage } from './pages/HomePage'
+import { PlacesPage } from './pages/PlacesPage'
 import { FeedPage } from './pages/FeedPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyPage } from './pages/MyPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SignupPage } from './pages/SignupPage'
-import { RestaurantPage } from './pages/RestaurantPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
@@ -35,9 +34,12 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<AuthenticatedApp />}>
         <Route path="/" element={<Navigate to={landingPath + location.search + location.hash} replace />} />
-        <Route path="/map" element={<HomePage />} />
+        <Route path="/map" element={<PlacesPage key={location.key} />} />
         <Route path="/feed" element={<FeedPage />} />
-        <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
+        <Route
+          path="/restaurants/:restaurantId"
+          element={<PlacesPage key={location.state?.mapKey ?? location.key} />}
+        />
         <Route path="/profiles/:userId" element={<ProfilePage />} />
         <Route path="/my" element={<MyPage />} />
       </Route>

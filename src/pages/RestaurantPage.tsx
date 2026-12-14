@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
+  Link,
+  useLocation,
   useNavigate,
   useOutletContext,
   useParams,
 } from 'react-router-dom'
 import { BackLink } from '../components/BackLink'
+import { AppIcon } from '../components/AppIcon'
 import type { AuthenticatedOutletContext } from '../components/AuthenticatedApp'
 import { RestaurantDetail } from '../components/RestaurantDetail'
 import { ReviewEditor } from '../components/ReviewEditor'
@@ -20,6 +23,7 @@ type PageStatus = 'loading' | 'ready' | 'missing' | 'error'
 
 export function RestaurantPage() {
   const { restaurantId = '' } = useParams()
+  const { state } = useLocation()
   const navigate = useNavigate()
   const { profile } = useOutletContext<AuthenticatedOutletContext>()
   const { revision } = useRealtime()
@@ -27,16 +31,22 @@ export function RestaurantPage() {
   const [status, setStatus] = useState<PageStatus>('loading')
   const [refreshKey, setRefreshKey] = useState(0)
   const [notice, setNotice] = useState('')
+  const page = useRef<HTMLElement>(null)
+  const mapPath = `/map?restaurant=${encodeURIComponent(restaurantId)}`
 
-  const refresh = useCallback(async () => {
-    try {
-      const nextRestaurant = await loadRestaurant(restaurantId)
-      setRestaurant(nextRestaurant)
-      setStatus(nextRestaurant ? 'ready' : 'missing')
-    } catch {
-      setStatus('error')
+  useEffect(() => {
+    const previous = document.activeElement
+    page.current?.focus({ preventScroll: true })
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
-  }, [restaurantId])
+  }, [])
+
+  useEffect(() => {
+    const originalTitle = document.title
+    if (restaurant) document.title = `${restaurant.name} · whomadethis`
+    return () => { document.title = originalTitle }
+  }, [restaurant])
 
   useEffect(() => {
     let active = true
@@ -52,32 +62,38 @@ export function RestaurantPage() {
     return () => {
       active = false
     }
-  }, [restaurantId, revision])
+  }, [restaurantId, revision, refreshKey])
+
+  function updateReviews(message: string) {
+    setNotice(message)
+    setRefreshKey((key) => key + 1)
+  }
 
   const workflow = useReviewWorkflow({
     userId: profile.id,
-    onSaved: async ({ message }) => {
-      let nextMessage = message
-      try {
-        await refresh()
-      } catch {
-        nextMessage += ' 음식점 정보는 잠시 후 다시 확인해 주세요.'
-      }
-      setRefreshKey((key) => key + 1)
-      setNotice(nextMessage)
-    },
+    onSaved: ({ message }) => updateReviews(message),
   })
 
   return (
-    <main className="restaurant-page content-page">
+    <main className="restaurant-page content-page" tabIndex={-1} ref={page} aria-label="가게 상세">
       <div className="restaurant-page-column">
-        <BackLink />
+        <nav className="restaurant-page-nav" aria-label="가게 탐색">
+          <BackLink escapeToGoBack />
+          {restaurant && state?.backLabel !== '지도' && (
+            <Link className="restaurant-map-link" to={mapPath}>
+              <AppIcon name="map" /> 지도 보기
+            </Link>
+          )}
+        </nav>
 
         {status === 'loading' && <div className="content-loading">음식점 정보를 불러오는 중…</div>}
         {status === 'error' && (
           <div className="content-error" role="alert">
             <p>음식점 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
-            <button type="button" onClick={() => void refresh()}>다시 시도</button>
+            <button type="button" onClick={() => {
+              setStatus('loading')
+              setRefreshKey((key) => key + 1)
+            }}>다시 시도</button>
           </div>
         )}
         {status === 'missing' && (
@@ -90,20 +106,9 @@ export function RestaurantPage() {
             refreshKey={refreshKey}
             notice={notice}
             onClearNotice={() => setNotice('')}
-            onClose={() => undefined}
             onAddReview={() => workflow.openNew(restaurantToSearchResult(restaurant))}
             onEditReview={(review) => workflow.openEdit(restaurant, review)}
-            onReviewsChanged={async () => {
-              let message = '방문 기록을 삭제했습니다.'
-              try {
-                await refresh()
-              } catch {
-                message += ' 음식점 정보는 잠시 후 다시 확인해 주세요.'
-              }
-              setRefreshKey((key) => key + 1)
-              setNotice(message)
-            }}
-            showClose={false}
+            onReviewsChanged={() => updateReviews('방문 기록을 삭제했습니다.')}
           />
         )}
       </div>
@@ -116,7 +121,7 @@ export function RestaurantPage() {
           review={workflow.editor.review}
           onAddressSelect={() => {
             workflow.closeEditor()
-            navigate(`/map?restaurant=${encodeURIComponent(restaurantId)}`)
+            navigate(mapPath)
           }}
           onSubmit={workflow.submit}
           onClose={workflow.closeEditor}

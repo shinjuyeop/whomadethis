@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteReview, loadRestaurantReviews } from '../lib/reviews'
 import type { Restaurant, Review } from '../types/database'
 import { useRealtime } from '../hooks/useRealtime'
-import { AppIcon } from './AppIcon'
+import { formatVisitedDate } from '../lib/date'
 import { PhotoViewer } from './PhotoViewer'
 import { ReviewRating } from './ReviewRating'
 
@@ -13,19 +13,12 @@ interface RestaurantDetailProps {
   refreshKey: number
   notice: string
   onClearNotice: () => void
-  onClose: () => void
   onAddReview: () => void
   onEditReview: (review: Review) => void
-  onReviewsChanged: () => Promise<void>
-  showClose?: boolean
+  onReviewsChanged: () => void
 }
 
 type DetailStatus = 'loading' | 'ready' | 'error'
-
-function formatDate(value: string): string {
-  const [year, month, day] = value.split('-')
-  return `${year}.${month}.${day}`
-}
 
 export function RestaurantDetail({
   restaurant,
@@ -33,31 +26,18 @@ export function RestaurantDetail({
   refreshKey,
   notice,
   onClearNotice,
-  onClose,
   onAddReview,
   onEditReview,
   onReviewsChanged,
-  showClose = true,
 }: RestaurantDetailProps) {
   const { revision } = useRealtime()
   const [reviews, setReviews] = useState<Review[]>([])
   const [status, setStatus] = useState<DetailStatus>('loading')
   const [message, setMessage] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
 
-  const loadReviews = useCallback(async () => {
-    setStatus('loading')
-    setMessage('')
-    try {
-      setReviews(await loadRestaurantReviews(restaurant.id))
-      setStatus('ready')
-    } catch {
-      setMessage('방문 기록을 불러오지 못했습니다.')
-      setStatus('error')
-    }
-  }, [restaurant.id])
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -65,6 +45,7 @@ export function RestaurantDetail({
       .then((loadedReviews) => {
         if (!active) return
         setReviews(loadedReviews)
+        setMessage('')
         setStatus('ready')
       })
       .catch(() => {
@@ -76,7 +57,7 @@ export function RestaurantDetail({
     return () => {
       active = false
     }
-  }, [refreshKey, reloadKey, restaurant.id, revision])
+  }, [refreshKey, restaurant.id, revision, retry])
 
   async function handleDelete(review: Review) {
     if (!window.confirm('이 방문 기록과 사진을 삭제할까요?')) return
@@ -85,9 +66,7 @@ export function RestaurantDetail({
     setMessage('')
     try {
       await deleteReview(review)
-      await onReviewsChanged()
-      setStatus('loading')
-      setReloadKey((key) => key + 1)
+      onReviewsChanged()
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -99,10 +78,8 @@ export function RestaurantDetail({
     }
   }
 
-  const ratingSummary =
-    restaurant.reviewCount > 0 && restaurant.averageRating !== null
-      ? `전체 평균 ${restaurant.averageRating.toFixed(1)} · 후기 ${restaurant.reviewCount}개`
-      : '아직 평점이 없어요'
+  const address = restaurant.roadAddress || restaurant.address
+  const category = restaurant.category?.split('>').at(-1)?.trim()
   const currentUserReview = reviews.find(
     (review) => review.userId === currentUserId,
   )
@@ -124,76 +101,43 @@ export function RestaurantDetail({
   return (
     <section className="restaurant-detail" aria-labelledby="restaurant-detail-title">
       <header className="restaurant-detail-header">
-        <div>
-          <h2 id="restaurant-detail-title">{restaurant.name}</h2>
-          {restaurant.category && <p>{restaurant.category.replace(/\s*>\s*/g, ' · ')}</p>}
-          <address>
-            {restaurant.roadAddress || restaurant.address || '주소 정보 없음'}
-          </address>
+        <h1 id="restaurant-detail-title">{restaurant.name}</h1>
+        <div className="restaurant-facts">
+          {restaurant.averageRating !== null && restaurant.reviewCount > 0 && (
+            <strong>전체 평균 {restaurant.averageRating.toFixed(1)}</strong>
+          )}
+          {category && <span>{category}</span>}
         </div>
-        {showClose && (
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-            aria-label="음식점 상세 닫기"
-          >
-            <AppIcon name="x" />
-          </button>
-        )}
+        {address && <address>{address}</address>}
       </header>
 
-      <div className="restaurant-rating-summary">{ratingSummary}</div>
-
-      {notice && (
-        <div className="detail-notice" role="status">
-          <span>{notice}</span>
-          <button type="button" onClick={onClearNotice} aria-label="알림 닫기">
-            <AppIcon name="x" />
+      <section className="review-list-section" aria-labelledby="reviews-title">
+        <div className="review-list-heading">
+          <h2 id="reviews-title">후기 <span>{restaurant.reviewCount}</span></h2>
+          <button
+            type="button"
+            className="detail-add-review"
+            onClick={() => currentUserReview ? onEditReview(currentUserReview) : onAddReview()}
+            disabled={status !== 'ready' || deletingReviewId !== null}
+          >
+            {currentUserReview ? '내 후기 수정' : '후기 남기기'}
           </button>
         </div>
-      )}
-
-      {photoEntries.length > 0 && (
-        <div
-          className={`restaurant-photo-strip restaurant-photo-strip--${Math.min(photoEntries.length, 5)}`}
-          aria-label="음식점 방문 사진"
-        >
-          {photoEntries.slice(0, 5).map((photo, index) => (
-            <button
-              key={photo.id}
-              type="button"
-              onClick={() => setViewerIndex(index)}
-              aria-label={`${photo.alt} 크게 보기`}
-            >
-              <img src={photo.url} alt={photo.alt} loading="lazy" />
-            </button>
-          ))}
-        </div>
-      )}
-
-      <button
-        type="button"
-        className="detail-add-review"
-        onClick={() =>
-          currentUserReview ? onEditReview(currentUserReview) : onAddReview()
-        }
-        disabled={status !== 'ready'}
-      >
-        {status === 'loading'
-          ? '후기 확인 중…'
-          : currentUserReview
-            ? '후기 수정하기'
-            : '후기 남기기'}
-      </button>
-
-      <div className="review-list-section">
-        <h3>친구들의 후기</h3>
+        {notice && (
+          <div className="detail-notice" role="status">
+            <span>{notice}</span>
+            <button type="button" onClick={onClearNotice}>확인</button>
+          </div>
+        )}
+        {status === 'ready' && message && <p className="detail-state" role="alert">{message}</p>}
         {status === 'loading' && <p className="detail-state">불러오는 중…</p>}
         {status === 'error' && (
           <div className="inline-error detail-state" role="alert">
             <p>{message}</p>
-            <button type="button" onClick={() => void loadReviews()}>
+            <button type="button" onClick={() => {
+              setStatus('loading')
+              setRetry((key) => key + 1)
+            }}>
               다시 시도
             </button>
           </div>
@@ -207,35 +151,22 @@ export function RestaurantDetail({
               const isOwner = review.userId === currentUserId
               return (
                 <li key={review.id} className="review-item">
-                  <div className="review-item-heading">
-                    <div>
-                      <Link
-                        className="review-author-link"
-                        to={`/profiles/${encodeURIComponent(review.userId)}`}
-                        state={{ backLabel: showClose ? '지도' : '가게' }}
-                      >
-                        {review.authorNickname}
-                      </Link>
-                      <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
-                    </div>
-                    {isOwner && (
-                      <div className="review-owner-actions">
-                        <button type="button" onClick={() => onEditReview(review)}>
-                          수정
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(review)}
-                          disabled={deletingReviewId !== null}
-                        >
-                          {deletingReviewId === review.id ? '삭제 중…' : '삭제'}
-                        </button>
-                      </div>
-                    )}
+                  <div className="activity-author-row">
+                    <Link
+                      className="activity-author-link"
+                      to={`/profiles/${encodeURIComponent(review.userId)}`}
+                      state={{ backLabel: '가게' }}
+                    >
+                      <span className="activity-avatar" aria-hidden="true">
+                        {Array.from(review.authorNickname)[0]}
+                      </span>
+                      <span className="activity-name">{review.authorNickname}</span>
+                    </Link>
+                    <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
+                    <time dateTime={review.visitedAt}>
+                      {formatVisitedDate(review.visitedAt)} 방문
+                    </time>
                   </div>
-                  <time dateTime={review.visitedAt}>
-                    {formatDate(review.visitedAt)}
-                  </time>
                   {review.content && <p>{review.content}</p>}
                   {review.photos.length > 0 && (
                     <div className="review-photo-grid">
@@ -266,12 +197,22 @@ export function RestaurantDetail({
                       )}
                     </div>
                   )}
+                  {isOwner && (
+                    <button
+                      className="review-delete"
+                      type="button"
+                      onClick={() => void handleDelete(review)}
+                      disabled={deletingReviewId !== null}
+                    >
+                      {deletingReviewId === review.id ? '삭제 중…' : '내 후기 삭제'}
+                    </button>
+                  )}
                 </li>
               )
             })}
           </ul>
         )}
-      </div>
+      </section>
 
       {viewerIndex !== null && (
         <PhotoViewer

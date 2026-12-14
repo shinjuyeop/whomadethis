@@ -19,7 +19,6 @@ export interface Restaurant {
   createdAt: string
   averageRating: number | null
   reviewCount: number
-  coverPhotoUrl: string | null
 }
 
 export interface ReviewPhoto {

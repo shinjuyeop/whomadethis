@@ -4,12 +4,11 @@ import {
   useLocation,
   useNavigate,
   useOutletContext,
+  useParams,
 } from 'react-router-dom'
 import type { AuthenticatedOutletContext } from '../components/AuthenticatedApp'
 import { AppIcon } from '../components/AppIcon'
 import { NaverMap } from '../components/NaverMap'
-import { RestaurantDetail } from '../components/RestaurantDetail'
-import { RestaurantPreview } from '../components/RestaurantPreview'
 import { RestaurantSearch } from '../components/RestaurantSearch'
 import { ReviewEditor } from '../components/ReviewEditor'
 import {
@@ -18,13 +17,11 @@ import {
 } from '../components/ViewportRestaurantList'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useAuthorMapFilter } from '../hooks/useAuthorMapFilter'
-import {
-  restaurantToSearchResult,
-  useReviewWorkflow,
-} from '../hooks/useReviewWorkflow'
+import { useReviewWorkflow } from '../hooks/useReviewWorkflow'
 import { useRestaurants } from '../hooks/useRestaurants'
 import { isLikelyRoadAddress } from '../lib/addressSearch'
 import { normalizeRestaurantIdentity } from '../lib/naverSearch'
+import { restaurantLink } from '../lib/restaurantNavigation'
 import {
   RestaurantSelectionError,
   resolveRestaurantCoordinates,
@@ -36,23 +33,39 @@ import type {
   LocatedRestaurantSearchResult,
   RestaurantSearchResult,
 } from '../types/naverSearch'
+import { RestaurantPage } from './RestaurantPage'
 
-export function HomePage() {
+// Retain the live map only when the user opened this restaurant from it.
+// A direct visit to a restaurant must not load the SDK or request location.
+export function PlacesPage() {
+  const { restaurantId } = useParams()
+  const location = useLocation()
+  const [mapSearch, setMapSearch] = useState(() => restaurantId ? null : location.search)
+  // A reload on the detail URL drops the in-memory map, but history survives.
+  if (!restaurantId && mapSearch === null) setMapSearch(location.search)
+
+  return (
+    <>
+      {mapSearch !== null && <MapPage search={mapSearch} inactive={Boolean(restaurantId)} />}
+      {restaurantId && <RestaurantPage key={restaurantId} />}
+    </>
+  )
+}
+
+function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
   const { profile } = useOutletContext<AuthenticatedOutletContext>()
   const location = useLocation()
   const navigate = useNavigate()
   const isMobile = useMediaQuery('(max-width: 767px)')
-  const requestedRestaurantId = new URLSearchParams(location.search).get(
-    'restaurant',
-  )
-  const requestedAuthorId = new URLSearchParams(location.search).get('author')
+  const params = new URLSearchParams(search)
+  const requestedRestaurantId = params.get('restaurant')
+  const requestedAuthorId = params.get('author')
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(
     requestedRestaurantId,
   )
   const [selectedSearchResult, setSelectedSearchResult] =
     useState<LocatedRestaurantSearchResult | null>(null)
   const searchLocationRequestRef = useRef(0)
-  const [detailRefreshKey, setDetailRefreshKey] = useState(0)
   const [searchResetKey, setSearchResetKey] = useState(0)
   const [viewport, setViewport] = useState<MapViewport | null>(null)
   const [visibleRestaurants, setVisibleRestaurants] = useState<Restaurant[]>([])
@@ -81,26 +94,22 @@ export function HomePage() {
       }
       setSelectedRestaurantId(restaurantId)
       setSelectedSearchResult(null)
-      setDetailRefreshKey((key) => key + 1)
       setNotice(nextMessage)
     },
   })
 
-  const handleMarkerSelect = useCallback((restaurant: Restaurant) => {
-    searchLocationRequestRef.current += 1
-    setSelectedRestaurantId(restaurant.id)
-    setSelectedSearchResult(null)
-    setIsViewportSheetOpen(false)
-    setNotice('')
-  }, [])
-
   useEffect(() => {
-    if (!requestedRestaurantId || status !== 'success') return
-    navigate('/map', { replace: true })
-  }, [navigate, requestedRestaurantId, status])
+    if (inactive) searchLocationRequestRef.current += 1
+  }, [inactive])
+
+  function openMarker(restaurant: Restaurant) {
+    const { to, state } = restaurantLink(restaurant.id, location)
+    navigate(to, { state })
+  }
 
   const handleMapClick = useCallback(() => {
     searchLocationRequestRef.current += 1
+    setSelectedRestaurantId(null)
     setSelectedSearchResult(null)
     setSearchResetKey((key) => key + 1)
     setHasSearchResults(false)
@@ -124,6 +133,7 @@ export function HomePage() {
 
   const handleClearSearchLocation = useCallback(() => {
     searchLocationRequestRef.current += 1
+    setSelectedRestaurantId(null)
     setSelectedSearchResult(null)
   }, [])
 
@@ -201,15 +211,19 @@ export function HomePage() {
     })
   }
 
-  async function handleSearchReview(result: RestaurantSearchResult) {
-    searchLocationRequestRef.current += 1
+  function findRestaurant(result: RestaurantSearchResult) {
     const resultKey = normalizeRestaurantIdentity(
       result.title,
       result.roadAddress || result.address,
     )
-    const existingRestaurant = restaurants.find(
+    return restaurants.find(
       (restaurant) => restaurant.sourceKey === resultKey,
     )
+  }
+
+  async function handleSearchReview(result: RestaurantSearchResult) {
+    const requestId = ++searchLocationRequestRef.current
+    const existingRestaurant = findRestaurant(result)
     if (!existingRestaurant) {
       workflow.openNew(result)
       return
@@ -220,6 +234,7 @@ export function HomePage() {
     setNotice('')
     try {
       const reviews = await loadRestaurantReviews(existingRestaurant.id)
+      if (requestId !== searchLocationRequestRef.current) return
       const currentUserReview = reviews.find(
         (review) => review.userId === profile.id,
       )
@@ -229,23 +244,13 @@ export function HomePage() {
         workflow.openNew(result)
       }
     } catch {
+      if (requestId !== searchLocationRequestRef.current) return
       setNotice('기존 후기를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.')
     }
   }
 
-  async function handleReviewDeleted() {
-    let message = '방문 기록을 삭제했습니다.'
-    try {
-      await refresh()
-    } catch {
-      message += ' 지도 정보는 잠시 후 다시 확인해 주세요.'
-    }
-    setNotice(message)
-    setDetailRefreshKey((key) => key + 1)
-  }
-
   return (
-    <main className="map-page">
+    <main className="map-page" inert={inactive}>
       <div className="map-layout">
         <aside className="map-sidebar" aria-label="음식점 검색과 선택 정보">
           <RestaurantSearch
@@ -257,6 +262,7 @@ export function HomePage() {
                 : null
             }
             onLocate={handleSearchLocate}
+            findRestaurant={findRestaurant}
             onLocateAddress={handleAddressLocate}
             onReview={handleSearchReview}
             onManualReview={handleManualReview}
@@ -288,7 +294,19 @@ export function HomePage() {
             </div>
           )}
 
-          {notice && (!selectedRestaurant || isMobile) && (
+          {selectedRestaurant && !hasSearchResults && (
+            <Link
+              className="map-place-link"
+              {...restaurantLink(selectedRestaurant.id, location)}
+            >
+              <AppIcon name="pin" />
+              <strong>{selectedRestaurant.name}</strong>
+              후기 {selectedRestaurant.reviewCount}개
+              <AppIcon name="arrow" />
+            </Link>
+          )}
+
+          {notice && (
             <div className="home-notice" role="status">
               <span>{notice}</span>
               <button type="button" onClick={() => setNotice('')} aria-label="알림 닫기">
@@ -324,31 +342,10 @@ export function HomePage() {
             )}
           </div>
 
-          {selectedRestaurant && !isMobile && (
-            <RestaurantDetail
-              key={selectedRestaurant.id}
-              restaurant={selectedRestaurant}
-              currentUserId={profile.id}
-              refreshKey={detailRefreshKey}
-              notice={notice}
-              onClearNotice={() => setNotice('')}
-              onClose={() => {
-                setSelectedRestaurantId(null)
-                setNotice('')
-              }}
-              onAddReview={() =>
-                workflow.openNew(restaurantToSearchResult(selectedRestaurant))
-              }
-              onEditReview={(review) => workflow.openEdit(selectedRestaurant, review)}
-              onReviewsChanged={handleReviewDeleted}
-            />
-          )}
-
-          {!isMobile && !selectedRestaurant && !hasSearchResults && (
+          {!isMobile && !hasSearchResults && (
             <ViewportRestaurantList
               restaurants={visibleRestaurants}
               status={status}
-              onSelect={handleMarkerSelect}
             />
           )}
         </aside>
@@ -366,7 +363,7 @@ export function HomePage() {
             skipInitialLocation={Boolean(
               requestedRestaurantId || requestedAuthorId || selectedRestaurantId,
             )}
-            onSelectRestaurant={handleMarkerSelect}
+            onSelectRestaurant={openMarker}
             onSearchResultPositionChange={handleSearchResultPositionChange}
             onMapClick={handleMapClick}
             onViewportChange={handleViewportChange}
@@ -375,7 +372,7 @@ export function HomePage() {
           {isMobile && visibleRestaurants.length > 0 && (
             <button
               type="button"
-              className={`viewport-list-trigger${selectedRestaurant ? ' viewport-list-trigger--raised' : ''}`}
+              className="viewport-list-trigger"
               aria-label="이 지역의 기록 보기"
               aria-expanded={isViewportSheetOpen}
               onClick={() => setIsViewportSheetOpen(true)}
@@ -384,31 +381,13 @@ export function HomePage() {
             </button>
           )}
         </section>
-
-        {selectedRestaurant && isMobile && (
-          <RestaurantPreview
-            key={selectedRestaurant.id}
-            restaurant={selectedRestaurant}
-            currentUserId={profile.id}
-            onClose={() => {
-              setSelectedRestaurantId(null)
-              setNotice('')
-            }}
-            onAddReview={() =>
-              workflow.openNew(restaurantToSearchResult(selectedRestaurant))
-            }
-            onEditReview={(review) =>
-              workflow.openEdit(selectedRestaurant, review)
-            }
-          />
-        )}
       </div>
 
       {isMobile && isViewportSheetOpen && visibleRestaurants.length > 0 && (
         <ViewportRestaurantSheet
           restaurants={visibleRestaurants}
+          inactive={inactive}
           onClose={() => setIsViewportSheetOpen(false)}
-          onSelect={handleMarkerSelect}
         />
       )}
 

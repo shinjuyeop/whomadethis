@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { formatRelativeTime, formatVisitedDate } from '../lib/date'
+import { restaurantLink } from '../lib/restaurantNavigation'
 import type { ActivityReview } from '../types/database'
 import { PhotoViewer } from './PhotoViewer'
 import { AppIcon } from './AppIcon'
@@ -22,7 +23,7 @@ export function ActivityReviewItem({
   onEdit,
 }: ActivityReviewItemProps) {
   const visiblePhotos = review.photos.filter((photo) => photo.signedUrl)
-  const isEditable = Boolean(onEdit)
+  const location = useLocation()
   const showAuthor = !compact && !hideAuthor
   const restaurantAddress =
     review.restaurant.roadAddress || review.restaurant.address
@@ -48,18 +49,6 @@ export function ActivityReviewItem({
     alt: `${review.restaurant.name} 방문 사진 ${index + 1}`,
   }))
 
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!onEdit || (event.key !== 'Enter' && event.key !== ' ')) return
-    if ((event.target as HTMLElement).closest('a, button')) return
-    event.preventDefault()
-    onEdit()
-  }
-
-  function handleClick(event: MouseEvent<HTMLElement>) {
-    if (!onEdit || (event.target as HTMLElement).closest('a, button')) return
-    onEdit()
-  }
-
   function toggleContent() {
     const paragraph = content.current
     const scroller = paragraph?.closest('.content-page')
@@ -74,12 +63,7 @@ export function ActivityReviewItem({
   return (
     <article
       data-review-id={review.id}
-      className={`activity-item${compact ? ' activity-item--compact' : ''}${isEditable ? ' activity-item--editable' : ''}`}
-      role={isEditable ? 'button' : undefined}
-      tabIndex={isEditable ? 0 : undefined}
-      aria-label={isEditable ? `${review.restaurant.name} 후기 수정` : undefined}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
+      className={`activity-item${compact ? ' activity-item--compact' : ''}`}
     >
       <header className="activity-heading">
         {showAuthor && (
@@ -99,17 +83,10 @@ export function ActivityReviewItem({
           </div>
         )}
         <div className="activity-restaurant-row">
-          {isEditable ? (
-            <span className="activity-restaurant-name">{review.restaurant.name}</span>
-          ) : (
-            <Link
-              to={`/restaurants/${review.restaurant.id}`}
-              state={{ backLabel: hideAuthor ? '프로필' : '피드' }}
-            >
-              <span>{review.restaurant.name}</span>
-              <AppIcon name="arrow" />
-            </Link>
-          )}
+          <Link {...restaurantLink(review.restaurant.id, location)}>
+            <span>{review.restaurant.name}</span>
+            <AppIcon name="arrow" />
+          </Link>
           {!showAuthor && rating}
         </div>
       </header>
@@ -117,29 +94,19 @@ export function ActivityReviewItem({
       {visiblePhotos.length > 0 && (
         <div className={`activity-photos activity-photos--${Math.min(visiblePhotos.length, 2)}`}>
           {visiblePhotos.map((photo, index) => (
-            isEditable ? (
-              <span className="activity-photo" key={photo.id}>
-                <img
-                  src={photo.signedUrl ?? undefined}
-                  alt={`${review.restaurant.name} 방문 사진 ${index + 1}`}
-                  loading="lazy"
-                />
-              </span>
-            ) : (
-              <button
-                key={photo.id}
-                type="button"
-                className="activity-photo-button"
-                onClick={() => setViewerIndex(index)}
-                aria-label={`${review.restaurant.name} 방문 사진 ${index + 1} 크게 보기`}
-              >
-                <img
-                  src={photo.signedUrl ?? undefined}
-                  alt={`${review.restaurant.name} 방문 사진 ${index + 1}`}
-                  loading="lazy"
-                />
-              </button>
-            )
+            <button
+              key={photo.id}
+              type="button"
+              className="activity-photo-button"
+              onClick={() => setViewerIndex(index)}
+              aria-label={`${review.restaurant.name} 방문 사진 ${index + 1} 크게 보기`}
+            >
+              <img
+                src={photo.signedUrl ?? undefined}
+                alt={`${review.restaurant.name} 방문 사진 ${index + 1}`}
+                loading="lazy"
+              />
+            </button>
           ))}
         </div>
       )}
@@ -171,7 +138,16 @@ export function ActivityReviewItem({
           </address>
         )}
         <time dateTime={review.visitedAt}>{formatVisitedDate(review.visitedAt)} 방문</time>
-        {isEditable && <span className="activity-edit-label">후기 수정</span>}
+        {onEdit && (
+          <button
+            className="activity-edit-label"
+            type="button"
+            aria-label={`${review.restaurant.name} 후기 수정`}
+            onClick={onEdit}
+          >
+            후기 수정
+          </button>
+        )}
       </footer>
 
       {viewerIndex !== null && (
