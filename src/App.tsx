@@ -15,6 +15,8 @@ import { useAuth } from './hooks/useAuth'
 export default function App() {
   const { isPasswordRecovery, isLoading } = useAuth()
   const location = useLocation()
+  const query = new URLSearchParams(location.search)
+  const landingPath = query.has('restaurant') || query.has('author') ? '/map' : '/feed'
 
   if (
     isPasswordRecovery &&
@@ -32,7 +34,8 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<AuthenticatedApp />}>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<Navigate to={landingPath + location.search + location.hash} replace />} />
+        <Route path="/map" element={<HomePage />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/restaurants/:restaurantId" element={<RestaurantPage />} />
         <Route path="/profiles/:userId" element={<ProfilePage />} />

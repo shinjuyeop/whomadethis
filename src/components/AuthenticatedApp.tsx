@@ -9,9 +9,18 @@ import { FullScreenState } from './FullScreenState'
 import { ProfileSetup } from './ProfileSetup'
 import { RealtimeProvider } from './RealtimeProvider'
 
+interface FeedPosition {
+  count: number
+  scrollTop: number
+  anchorId?: string
+  anchorOffset: number
+  expanded: string[]
+}
+
 export interface AuthenticatedOutletContext {
   profile: Profile
   updateProfile: (nickname: string) => Promise<Profile>
+  feedPositions: Map<string, FeedPosition>
 }
 
 type ProfileStatus = 'loading' | 'ready' | 'missing' | 'error'
@@ -27,6 +36,7 @@ export function AuthenticatedApp() {
   const { user, isLoading, errorMessage: authError } = useAuth()
   useReviewImageCleanup(user?.id)
   const location = useLocation()
+  const [feedPositions] = useState(() => new Map<string, FeedPosition>())
   const [reloadKey, setReloadKey] = useState(0)
   const [profileState, setProfileState] = useState<ProfileState>({
     userId: null,
@@ -98,7 +108,7 @@ export function AuthenticatedApp() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   }
 
   if (authError) {
@@ -142,7 +152,7 @@ export function AuthenticatedApp() {
   return (
     <RealtimeProvider userId={profile.id}>
       <AppShell profile={profile}>
-        <Outlet context={{ profile, updateProfile }} />
+        <Outlet context={{ profile, updateProfile, feedPositions }} />
       </AppShell>
     </RealtimeProvider>
   )

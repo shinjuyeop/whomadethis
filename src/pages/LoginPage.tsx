@@ -17,9 +17,9 @@ export function LoginPage() {
     return <FullScreenState title="로그인 상태를 확인하고 있어요" />
   }
 
-  if (user) {
-    return <Navigate to="/" replace />
-  }
+  const from = location.state?.from
+  const destination = typeof from === 'string' && /^\/(?![/\\])/.test(from) ? from : '/feed'
+  if (user) return <Navigate to={destination} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -28,8 +28,7 @@ export function LoginPage() {
 
     try {
       await signInWithEmail(email.trim(), password)
-      const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from.startsWith('/') ? from : '/', { replace: true })
+      navigate(destination, { replace: true })
     } catch (error) {
       setMessage(
         error instanceof AuthActionError
@@ -48,7 +47,7 @@ export function LoginPage() {
           whomadethis
         </Link>
         <h1 id="login-title">로그인</h1>
-        <p>친구들과 함께 만든 맛집 지도를 열어보세요.</p>
+        <p>친구들이 남긴 식사 기록을 만나보세요.</p>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <label htmlFor="login-email">이메일</label>

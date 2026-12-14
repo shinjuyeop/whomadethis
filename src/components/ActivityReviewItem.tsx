@@ -1,13 +1,16 @@
-import { useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { formatRelativeTime, formatVisitedDate } from '../lib/date'
 import type { ActivityReview } from '../types/database'
 import { PhotoViewer } from './PhotoViewer'
+import { AppIcon } from './AppIcon'
+import { ReviewRating } from './ReviewRating'
 
 interface ActivityReviewItemProps {
   review: ActivityReview
   compact?: boolean
   hideAuthor?: boolean
+  initiallyExpanded?: boolean
   onEdit?: () => void
 }
 
@@ -15,13 +18,31 @@ export function ActivityReviewItem({
   review,
   compact = false,
   hideAuthor = false,
+  initiallyExpanded = false,
   onEdit,
 }: ActivityReviewItemProps) {
   const visiblePhotos = review.photos.filter((photo) => photo.signedUrl)
   const isEditable = Boolean(onEdit)
+  const showAuthor = !compact && !hideAuthor
   const restaurantAddress =
     review.restaurant.roadAddress || review.restaurant.address
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
+  const [expanded, setExpanded] = useState(initiallyExpanded)
+  const [overflows, setOverflows] = useState(false)
+  const content = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const paragraph = content.current
+    if (!paragraph || expanded || compact) return
+    const observer = new ResizeObserver(() => {
+      setOverflows(paragraph.scrollHeight > paragraph.clientHeight + 1)
+    })
+    observer.observe(paragraph)
+    return () => observer.disconnect()
+  }, [compact, expanded, review.content])
+
+  const rating = (
+    <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
+  )
   const viewerPhotos = visiblePhotos.map((photo, index) => ({
     url: photo.signedUrl ?? '',
     alt: `${review.restaurant.name} 방문 사진 ${index + 1}`,
@@ -39,8 +60,20 @@ export function ActivityReviewItem({
     onEdit()
   }
 
+  function toggleContent() {
+    const paragraph = content.current
+    const scroller = paragraph?.closest('.content-page')
+    if (expanded && paragraph && scroller) {
+      // Keep the app header in place when collapsing a long review.
+      const offset = paragraph.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+      if (offset < 0) scroller.scrollTop += offset
+    }
+    setExpanded(!expanded)
+  }
+
   return (
     <article
+      data-review-id={review.id}
       className={`activity-item${compact ? ' activity-item--compact' : ''}${isEditable ? ' activity-item--editable' : ''}`}
       role={isEditable ? 'button' : undefined}
       tabIndex={isEditable ? 0 : undefined}
@@ -49,17 +82,19 @@ export function ActivityReviewItem({
       onKeyDown={handleKeyDown}
     >
       <header className="activity-heading">
-        {!compact && !hideAuthor && (
+        {showAuthor && (
           <div className="activity-author-row">
             <Link
               className="activity-author-link"
               to={`/profiles/${encodeURIComponent(review.userId)}`}
+              state={{ backLabel: '피드' }}
             >
-              {review.authorNickname}
+              <span className="activity-avatar" aria-hidden="true">{Array.from(review.authorNickname)[0]}</span>
+              <span className="activity-name">{review.authorNickname}</span>
             </Link>
-            <span aria-hidden="true">·</span>
+            {rating}
             <time dateTime={review.createdAt}>
-              {formatRelativeTime(review.createdAt)} 기록
+              {formatRelativeTime(review.createdAt)}
             </time>
           </div>
         )}
@@ -67,19 +102,16 @@ export function ActivityReviewItem({
           {isEditable ? (
             <span className="activity-restaurant-name">{review.restaurant.name}</span>
           ) : (
-            <Link to={`/restaurants/${review.restaurant.id}`}>
-              {review.restaurant.name}
+            <Link
+              to={`/restaurants/${review.restaurant.id}`}
+              state={{ backLabel: hideAuthor ? '프로필' : '피드' }}
+            >
+              <span>{review.restaurant.name}</span>
+              <AppIcon name="arrow" />
             </Link>
           )}
-          <span>★ {review.rating.toFixed(1)}</span>
+          {!showAuthor && rating}
         </div>
-        {restaurantAddress && (
-          <address className="activity-address">
-            <Link to={`/?restaurant=${encodeURIComponent(review.restaurant.id)}`}>
-              {restaurantAddress}
-            </Link>
-          </address>
-        )}
       </header>
 
       {visiblePhotos.length > 0 && (
@@ -112,11 +144,35 @@ export function ActivityReviewItem({
         </div>
       )}
 
-      {review.content && <p className="activity-content">{review.content}</p>}
-      <p className="activity-meta">
+      {review.content && (
+        <>
+          <p ref={content} className={`activity-content${expanded || compact ? '' : ' activity-content--collapsed'}`}>
+            {review.content}
+          </p>
+          {!compact && (expanded || overflows) && (
+            <button
+              className="activity-expand"
+              type="button"
+              aria-expanded={expanded}
+              onClick={toggleContent}
+            >
+              {expanded ? '접기' : '펼쳐 보기'}
+            </button>
+          )}
+        </>
+      )}
+      <footer className="activity-meta">
+        {restaurantAddress && (
+          <address className="activity-address">
+            <Link to={`/map?restaurant=${encodeURIComponent(review.restaurant.id)}`}>
+              <AppIcon name="pin" />
+              <span>{restaurantAddress}</span>
+            </Link>
+          </address>
+        )}
         <time dateTime={review.visitedAt}>{formatVisitedDate(review.visitedAt)} 방문</time>
         {isEditable && <span className="activity-edit-label">후기 수정</span>}
-      </p>
+      </footer>
 
       {viewerIndex !== null && (
         <PhotoViewer

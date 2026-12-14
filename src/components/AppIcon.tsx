@@ -9,9 +9,26 @@ interface AppIconProps {
     | 'x'
     | 'camera'
     | 'plus'
+    | 'star'
+    | 'pin'
 }
 
 export function AppIcon({ name }: AppIconProps) {
+  if (name === 'star') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <path d="M10.94 3.06a1.18 1.18 0 0 1 2.12 0l2.56 5.16 5.7.83a1.18 1.18 0 0 1 .66 2.02l-4.13 4.02.98 5.68a1.18 1.18 0 0 1-1.72 1.25L12 19.34l-5.11 2.68a1.18 1.18 0 0 1-1.72-1.25l.98-5.68-4.13-4.02a1.18 1.18 0 0 1 .66-2.02l5.7-.83Z" />
+      </svg>
+    )
+  }
+  if (name === 'pin') {
+    return (
+      <svg className="app-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 10c0 5.3-8 12-8 12S4 15.3 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="2.75" />
+      </svg>
+    )
+  }
   if (name === 'map') {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">

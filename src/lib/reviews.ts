@@ -110,7 +110,7 @@ export async function createVisitReview(
   if (error || !data) {
     if (error?.code === '23505') {
       throw new ReviewMutationError(
-        '이미 작성한 후기가 있습니다. 기존 내용은 유지했습니다. 창을 닫고 MY에서 해당 후기를 수정해 주세요.',
+        '이미 작성한 후기가 있습니다. 기존 내용은 유지했습니다. 창을 닫고 내 기록에서 해당 후기를 수정해 주세요.',
       )
     }
     throw new ReviewMutationError(

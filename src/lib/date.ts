@@ -3,9 +3,17 @@ const KOREAN_DATE = new Intl.DateTimeFormat('ko-KR', {
   day: 'numeric',
 })
 
+const KOREAN_DATE_WITH_YEAR = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' })
+
+function formatDate(date: Date) {
+  return date.getFullYear() === new Date().getFullYear()
+    ? KOREAN_DATE.format(date)
+    : KOREAN_DATE_WITH_YEAR.format(date)
+}
+
 export function formatVisitedDate(value: string) {
   const date = new Date(`${value}T00:00:00`)
-  return Number.isNaN(date.getTime()) ? value : KOREAN_DATE.format(date)
+  return Number.isNaN(date.getTime()) ? value : formatDate(date)
 }
 
 export function formatRelativeTime(value: string) {
@@ -22,5 +30,5 @@ export function formatRelativeTime(value: string) {
   const days = Math.floor(hours / 24)
   if (days < 7) return `${days}일 전`
 
-  return KOREAN_DATE.format(new Date(value))
+  return formatDate(new Date(value))
 }

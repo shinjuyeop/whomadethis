@@ -81,7 +81,6 @@ export function MyPage() {
       <div className="my-column">
         <header className="my-header">
           <div>
-            <p>MY</p>
             <h1>{profile.nickname}</h1>
           </div>
           <button type="button" onClick={() => setIsEditing((value) => !value)}>
@@ -177,7 +176,7 @@ export function MyPage() {
                   const restaurantId = workflow.editor?.review?.restaurantId
                   if (!restaurantId) return
                   workflow.closeEditor()
-                  navigate(`/?restaurant=${encodeURIComponent(restaurantId)}`)
+                  navigate(`/map?restaurant=${encodeURIComponent(restaurantId)}`)
                 }
               : undefined
           }

@@ -15,18 +15,21 @@ export function AppShell({ profile, children }: AppShellProps) {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <Link className="wordmark" to="/" aria-label="whomadethis 지도">
+        <Link className="wordmark" to="/feed" aria-label="whomadethis 피드">
           whomadethis
         </Link>
         <nav className="desktop-nav" aria-label="주요 메뉴">
-          <NavLink className={navigationClass} to="/" end>
-            지도
-          </NavLink>
           <NavLink className={navigationClass} to="/feed">
+            <AppIcon name="feed" />
             피드
           </NavLink>
-          <NavLink className={navigationClass} to="/my" aria-label={`${profile.nickname} MY`}>
-            MY
+          <NavLink className={navigationClass} to="/map">
+            <AppIcon name="map" />
+            지도
+          </NavLink>
+          <NavLink className={navigationClass} to="/my" aria-label={`${profile.nickname} 내 기록`}>
+            <AppIcon name="user" />
+            내 기록
           </NavLink>
         </nav>
       </header>
@@ -34,17 +37,17 @@ export function AppShell({ profile, children }: AppShellProps) {
       <div className="app-content">{children}</div>
 
       <nav className="mobile-nav" aria-label="주요 메뉴">
-        <NavLink className={navigationClass} to="/" end>
-          <AppIcon name="map" />
-          지도
-        </NavLink>
         <NavLink className={navigationClass} to="/feed">
           <AppIcon name="feed" />
           피드
         </NavLink>
+        <NavLink className={navigationClass} to="/map">
+          <AppIcon name="map" />
+          지도
+        </NavLink>
         <NavLink className={navigationClass} to="/my">
           <AppIcon name="user" />
-          MY
+          내 기록
         </NavLink>
       </nav>
     </div>

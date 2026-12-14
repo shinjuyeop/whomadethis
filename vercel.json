@@ -6,6 +6,7 @@
     { "source": "/forgot-password", "destination": "/index.html" },
     { "source": "/reset-password", "destination": "/index.html" },
     { "source": "/feed", "destination": "/index.html" },
+    { "source": "/map", "destination": "/index.html" },
     { "source": "/my", "destination": "/index.html" },
     { "source": "/restaurants/:path*", "destination": "/index.html" },
     { "source": "/profiles/:path*", "destination": "/index.html" }

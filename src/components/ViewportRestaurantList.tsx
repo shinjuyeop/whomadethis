@@ -31,7 +31,7 @@ function RestaurantRows({ restaurants, onSelect }: RestaurantRowsProps) {
                 </span>
               </span>
               <span className="viewport-restaurant-stats">
-                {hasRating && <strong>★ {restaurant.averageRating?.toFixed(1)}</strong>}
+                {hasRating && <strong>평균 {restaurant.averageRating?.toFixed(1)}</strong>}
                 <small>후기 {restaurant.reviewCount}</small>
               </span>
             </button>

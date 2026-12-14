@@ -66,7 +66,7 @@ export function RestaurantPreview({
             <h2 id="preview-title">{restaurant.name}</h2>
           </div>
           <strong className="restaurant-preview-rating">
-            {hasRating ? `★ ${restaurant.averageRating?.toFixed(1)}` : '새 장소'}
+            {hasRating ? `평균 ${restaurant.averageRating?.toFixed(1)}` : '새 장소'}
           </strong>
           <button type="button" onClick={onClose} aria-label="선택한 음식점 닫기">
             <AppIcon name="x" />
@@ -83,7 +83,7 @@ export function RestaurantPreview({
           {restaurant.roadAddress || restaurant.address || '주소 정보 없음'}
         </address>
         <div className="restaurant-preview-actions">
-          <Link to={`/restaurants/${restaurant.id}`}>상세보기</Link>
+          <Link to={`/restaurants/${restaurant.id}`} state={{ backLabel: '지도' }}>상세보기</Link>
           <button
             type="button"
             onClick={() => {

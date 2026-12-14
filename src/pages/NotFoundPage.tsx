@@ -5,7 +5,7 @@ export function NotFoundPage() {
     <main className="not-found">
       <p className="eyebrow">404</p>
       <h1>페이지를 찾을 수 없습니다.</h1>
-      <Link to="/">지도로 돌아가기</Link>
+      <Link to="/feed">피드로 돌아가기</Link>
     </main>
   )
 }

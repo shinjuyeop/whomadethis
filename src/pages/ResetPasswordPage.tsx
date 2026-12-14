@@ -59,7 +59,7 @@ export function ResetPasswordPage() {
         <section className="auth-card" aria-labelledby="reset-complete-title">
           <h1 id="reset-complete-title">비밀번호를 변경했습니다</h1>
           <p role="status">다음 로그인부터 새 비밀번호를 사용해 주세요.</p>
-          <Link className="primary-link" to="/">지도로 이동</Link>
+          <Link className="primary-link" to="/map">지도로 이동</Link>
         </section>
       </main>
     )

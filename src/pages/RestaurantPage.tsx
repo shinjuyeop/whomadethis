@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Link,
   useNavigate,
   useOutletContext,
   useParams,
 } from 'react-router-dom'
-import { AppIcon } from '../components/AppIcon'
+import { BackLink } from '../components/BackLink'
 import type { AuthenticatedOutletContext } from '../components/AuthenticatedApp'
 import { RestaurantDetail } from '../components/RestaurantDetail'
 import { ReviewEditor } from '../components/ReviewEditor'
@@ -72,9 +71,7 @@ export function RestaurantPage() {
   return (
     <main className="restaurant-page content-page">
       <div className="restaurant-page-column">
-        <Link className="back-link" to="/">
-          <AppIcon name="arrow" /> 지도
-        </Link>
+        <BackLink />
 
         {status === 'loading' && <div className="content-loading">음식점 정보를 불러오는 중…</div>}
         {status === 'error' && (
@@ -119,7 +116,7 @@ export function RestaurantPage() {
           review={workflow.editor.review}
           onAddressSelect={() => {
             workflow.closeEditor()
-            navigate(`/?restaurant=${encodeURIComponent(restaurantId)}`)
+            navigate(`/map?restaurant=${encodeURIComponent(restaurantId)}`)
           }}
           onSubmit={workflow.submit}
           onClose={workflow.closeEditor}

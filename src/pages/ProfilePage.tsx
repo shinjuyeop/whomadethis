@@ -1,6 +1,7 @@
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { ActivityReviewItem } from '../components/ActivityReviewItem'
 import { AppIcon } from '../components/AppIcon'
+import { BackLink } from '../components/BackLink'
 import type { AuthenticatedOutletContext } from '../components/AuthenticatedApp'
 import { usePublicProfile } from '../hooks/usePublicProfile'
 
@@ -19,9 +20,7 @@ export function ProfilePage() {
   return (
     <main className="content-page public-profile-page">
       <div className="profile-column">
-        <Link className="back-link" to="/feed">
-          <AppIcon name="arrow" /> 피드
-        </Link>
+        <BackLink />
 
         {dashboard.status === 'loading' && (
           <div className="content-loading">프로필을 불러오는 중…</div>
@@ -47,20 +46,18 @@ export function ProfilePage() {
                 />
               ) : (
                 <span className="public-profile-avatar" aria-hidden="true">
-                  {dashboard.profile.nickname.slice(0, 1)}
+                  {Array.from(dashboard.profile.nickname)[0]}
                 </span>
               )}
               <div>
-                <p>{isCurrentUser ? '내 공개 프로필' : '작성자 프로필'}</p>
                 <h1>{dashboard.profile.nickname}</h1>
-                <span>후기 {dashboard.stats.reviewCount.toLocaleString()}개</span>
               </div>
             </header>
 
             {dashboard.stats.reviewCount > 0 && (
               <Link
                 className="profile-map-link"
-                to={`/?author=${encodeURIComponent(userId)}`}
+                to={`/map?author=${encodeURIComponent(userId)}`}
               >
                 <AppIcon name="map" />
                 {isCurrentUser ? '내 기록만 지도에서 보기' : '이 사람 기록만 지도에서 보기'}

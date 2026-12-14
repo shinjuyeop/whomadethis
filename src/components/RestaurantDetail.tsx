@@ -5,6 +5,7 @@ import type { Restaurant, Review } from '../types/database'
 import { useRealtime } from '../hooks/useRealtime'
 import { AppIcon } from './AppIcon'
 import { PhotoViewer } from './PhotoViewer'
+import { ReviewRating } from './ReviewRating'
 
 interface RestaurantDetailProps {
   restaurant: Restaurant
@@ -100,7 +101,7 @@ export function RestaurantDetail({
 
   const ratingSummary =
     restaurant.reviewCount > 0 && restaurant.averageRating !== null
-      ? `★ ${restaurant.averageRating.toFixed(1)} · 리뷰 ${restaurant.reviewCount}개`
+      ? `전체 평균 ${restaurant.averageRating.toFixed(1)} · 후기 ${restaurant.reviewCount}개`
       : '아직 평점이 없어요'
   const currentUserReview = reviews.find(
     (review) => review.userId === currentUserId,
@@ -124,8 +125,8 @@ export function RestaurantDetail({
     <section className="restaurant-detail" aria-labelledby="restaurant-detail-title">
       <header className="restaurant-detail-header">
         <div>
-          <p>{restaurant.category || '음식점'}</p>
           <h2 id="restaurant-detail-title">{restaurant.name}</h2>
+          {restaurant.category && <p>{restaurant.category.replace(/\s*>\s*/g, ' · ')}</p>}
           <address>
             {restaurant.roadAddress || restaurant.address || '주소 정보 없음'}
           </address>
@@ -211,10 +212,11 @@ export function RestaurantDetail({
                       <Link
                         className="review-author-link"
                         to={`/profiles/${encodeURIComponent(review.userId)}`}
+                        state={{ backLabel: showClose ? '지도' : '가게' }}
                       >
                         {review.authorNickname}
                       </Link>
-                      <span>★ {review.rating.toFixed(1)}</span>
+                      <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
                     </div>
                     {isOwner && (
                       <div className="review-owner-actions">

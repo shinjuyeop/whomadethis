@@ -96,7 +96,7 @@ export function HomePage() {
 
   useEffect(() => {
     if (!requestedRestaurantId || status !== 'success') return
-    navigate('/', { replace: true })
+    navigate('/map', { replace: true })
   }, [navigate, requestedRestaurantId, status])
 
   const handleMapClick = useCallback(() => {
@@ -284,7 +284,7 @@ export function HomePage() {
                   <small>{displayedRestaurants.length}곳</small>
                 )}
               </div>
-              <Link to="/">전체 지도</Link>
+              <Link to="/map">전체 지도</Link>
             </div>
           )}
 
