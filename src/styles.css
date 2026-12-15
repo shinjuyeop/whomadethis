@@ -2147,6 +2147,7 @@ code {
 }
 
 .activity-author-row,
+.activity-author,
 .activity-author-link,
 .activity-restaurant-row,
 .activity-restaurant-row a,
@@ -2158,30 +2159,25 @@ code {
 }
 
 .activity-author-row {
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 10px;
+}
+
+.activity-author {
+  gap: 8px;
 }
 
 .activity-author-link {
-  gap: 9px;
   min-height: 44px;
   color: var(--text);
   font-size: 1rem;
   font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
-.activity-avatar {
-  display: grid;
-  flex: 0 0 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--avatar-bg);
-  color: var(--avatar-text);
-  font-size: 0.9375rem;
-}
-
-.activity-name,
 .activity-restaurant-row a span,
 .activity-address a span {
   min-width: 0;
@@ -2190,7 +2186,7 @@ code {
   white-space: nowrap;
 }
 
-.activity-author-link:hover .activity-name,
+.activity-author-link:hover,
 .activity-restaurant-row a:hover span,
 .activity-address a:hover span {
   text-decoration: underline;
@@ -2199,7 +2195,6 @@ code {
 
 .activity-author-row time {
   flex: none;
-  margin-left: auto;
   color: var(--muted);
   font-size: 0.8125rem;
 }

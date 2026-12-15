@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { deleteReview, loadRestaurantReviews } from '../lib/reviews'
 import type { Restaurant, Review } from '../types/database'
 import { useRealtime } from '../hooks/useRealtime'
-import { formatVisitedDate } from '../lib/date'
 import { PhotoViewer } from './PhotoViewer'
-import { ReviewRating } from './ReviewRating'
+import { ReviewAuthor } from './ReviewAuthor'
 
 interface RestaurantDetailProps {
   restaurant: Restaurant
@@ -151,22 +149,7 @@ export function RestaurantDetail({
               const isOwner = review.userId === currentUserId
               return (
                 <li key={review.id} className="review-item">
-                  <div className="activity-author-row">
-                    <Link
-                      className="activity-author-link"
-                      to={`/profiles/${encodeURIComponent(review.userId)}`}
-                      state={{ backLabel: '가게' }}
-                    >
-                      <span className="activity-avatar" aria-hidden="true">
-                        {Array.from(review.authorNickname)[0]}
-                      </span>
-                      <span className="activity-name">{review.authorNickname}</span>
-                    </Link>
-                    <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
-                    <time dateTime={review.visitedAt}>
-                      {formatVisitedDate(review.visitedAt)} 방문
-                    </time>
-                  </div>
+                  <ReviewAuthor review={review} source="restaurant" />
                   {review.content && <p>{review.content}</p>}
                   {review.photos.length > 0 && (
                     <div className="review-photo-grid">

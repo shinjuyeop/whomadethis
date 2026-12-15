@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { formatRelativeTime, formatVisitedDate } from '../lib/date'
+import { formatVisitedDate } from '../lib/date'
 import { restaurantLink } from '../lib/restaurantNavigation'
 import type { ActivityReview } from '../types/database'
 import { PhotoViewer } from './PhotoViewer'
 import { AppIcon } from './AppIcon'
+import { ReviewAuthor } from './ReviewAuthor'
 import { ReviewRating } from './ReviewRating'
 
 interface ActivityReviewItemProps {
@@ -41,9 +42,6 @@ export function ActivityReviewItem({
     return () => observer.disconnect()
   }, [compact, expanded, review.content])
 
-  const rating = (
-    <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
-  )
   const viewerPhotos = visiblePhotos.map((photo, index) => ({
     url: photo.signedUrl ?? '',
     alt: `${review.restaurant.name} 방문 사진 ${index + 1}`,
@@ -66,28 +64,15 @@ export function ActivityReviewItem({
       className={`activity-item${compact ? ' activity-item--compact' : ''}`}
     >
       <header className="activity-heading">
-        {showAuthor && (
-          <div className="activity-author-row">
-            <Link
-              className="activity-author-link"
-              to={`/profiles/${encodeURIComponent(review.userId)}`}
-              state={{ backLabel: '피드' }}
-            >
-              <span className="activity-avatar" aria-hidden="true">{Array.from(review.authorNickname)[0]}</span>
-              <span className="activity-name">{review.authorNickname}</span>
-            </Link>
-            {rating}
-            <time dateTime={review.createdAt}>
-              {formatRelativeTime(review.createdAt)}
-            </time>
-          </div>
-        )}
+        {showAuthor && <ReviewAuthor review={review} source="feed" />}
         <div className="activity-restaurant-row">
           <Link {...restaurantLink(review.restaurant.id, location)}>
             <span>{review.restaurant.name}</span>
             <AppIcon name="arrow" />
           </Link>
-          {!showAuthor && rating}
+          {!showAuthor && (
+            <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
+          )}
         </div>
       </header>
 
