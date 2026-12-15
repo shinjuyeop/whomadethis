@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T05:42:09Z",
+  "title": "WMT 화면 기준",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "displayName": "주요 동작",
+        "role": "primary",
+        "canonical": "#252524",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "primary-hover": {
+        "displayName": "주요 동작 가리키기",
+        "role": "primary-hover",
+        "canonical": "#41413F",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "primary-dark": {
+        "displayName": "강조 정보",
+        "role": "primary-dark",
+        "canonical": "#1C1C1B",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "surface": {
+        "displayName": "기본 배경",
+        "role": "surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "surface-muted": {
+        "displayName": "보조 배경",
+        "role": "surface-muted",
+        "canonical": "#F5F5F4",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "text": {
+        "displayName": "본문",
+        "role": "text",
+        "canonical": "#20201F",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "muted": {
+        "displayName": "보조 정보",
+        "role": "muted",
+        "canonical": "#686865",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "border": {
+        "displayName": "구분선",
+        "role": "border",
+        "canonical": "#E6E6E4",
+        "tonalRamp": [
+          "#1C1C1B",
+          "#252524",
+          "#41413F",
+          "#686865",
+          "#A2A29F",
+          "#C9C9C7",
+          "#E6E6E4",
+          "#F5F5F4"
+        ]
+      },
+      "star": {
+        "displayName": "개인 별점",
+        "role": "star",
+        "canonical": "#AC7010",
+        "tonalRamp": [
+          "#33200A",
+          "#523610",
+          "#745015",
+          "#AC7010",
+          "#CF9535",
+          "#DEB774",
+          "#EFD6A7",
+          "#FCF1DE"
+        ]
+      },
+      "focus": {
+        "displayName": "키보드 초점",
+        "role": "focus",
+        "canonical": "#745015",
+        "tonalRamp": [
+          "#33200A",
+          "#523610",
+          "#745015",
+          "#AC7010",
+          "#CF9535",
+          "#DEB774",
+          "#EFD6A7",
+          "#FCF1DE"
+        ]
+      },
+      "danger": {
+        "displayName": "오류와 삭제",
+        "role": "danger",
+        "canonical": "#AD3E34",
+        "tonalRamp": [
+          "#371715",
+          "#5B201D",
+          "#812D26",
+          "#AD3E34",
+          "#CC6254",
+          "#DC897F",
+          "#EFB9B1",
+          "#FCEAE8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "페이지 제목"
+      },
+      "restaurant": {
+        "displayName": "가게 이름"
+      },
+      "review": {
+        "displayName": "후기 본문"
+      },
+      "author": {
+        "displayName": "작성자"
+      },
+      "metadata": {
+        "displayName": "방문 정보"
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating",
+        "value": "0 4px 18px rgb(25 29 27 / 12%)",
+        "purpose": "지도 위 조작 요소"
+      }
+    ],
+    "motion": [
+      {
+        "name": "control",
+        "value": "160ms ease",
+        "purpose": "버튼과 링크 상태 변경"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "768px"
+      },
+      {
+        "name": "wide",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "kind": "button",
+      "name": "저장",
+      "description": "후기 작성 완료",
+      "refersTo": "button-primary",
+      "html": "<button type=\"button\" class=\"ds-control\">후기 저장</button>",
+      "css": ".ds-control { font: 700 1rem \"Pretendard Variable\", sans-serif; min-height: 46px; padding: 0 16px; border: 1px solid var(--primary, #252524); border-radius: 7px; color: var(--surface, #FFFFFF); background: var(--primary, #252524); } .ds-control:hover { background: var(--primary-hover, #41413F); } .ds-control:focus-visible { outline: 3px solid var(--focus, #745015); outline-offset: 2px; } .ds-control:active { transform: translateY(1px); }"
+    },
+    {
+      "kind": "button",
+      "name": "취소",
+      "description": "작성 취소",
+      "refersTo": "button-secondary",
+      "html": "<button type=\"button\" class=\"ds-control\">취소</button>",
+      "css": ".ds-control { font: 700 1rem \"Pretendard Variable\", sans-serif; min-height: 46px; padding: 0 16px; border: 1px solid var(--border, #E6E6E4); border-radius: 7px; color: var(--text, #20201F); background: var(--surface, #FFFFFF); } .ds-control:hover { background: var(--surface-muted, #F5F5F4); } .ds-control:focus-visible { outline: 3px solid var(--focus, #745015); outline-offset: 2px; } .ds-control:active { transform: translateY(1px); }"
+    },
+    {
+      "kind": "input",
+      "name": "이메일",
+      "refersTo": "auth-input",
+      "description": "로그인과 가입",
+      "html": "<input type=\"email\" class=\"ds-control\" aria-label=\"이메일\" />",
+      "css": ".ds-control { font: inherit; box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 12px; color: var(--text, #20201F); background: var(--surface, #FFFFFF); border: 1px solid var(--border, #E6E6E4); border-radius: 7px; } .ds-control:hover,.ds-control:active { border-color: var(--primary, #252524); } .ds-control:focus-visible { outline: 2px solid var(--focus, #745015); }"
+    },
+    {
+      "kind": "nav",
+      "name": "주요 메뉴",
+      "refersTo": "nav-link",
+      "description": "현재 탭과 이동 가능한 탭",
+      "html": "<nav class=\"ds-nav\" aria-label=\"주요 메뉴\"><a class=\"ds-control\" href=\"#feed\" aria-current=\"page\">피드</a><a class=\"ds-control\" href=\"#map\">지도</a><a class=\"ds-control\" href=\"#my\">내 기록</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 4px; } .ds-control { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font: 600 1rem \"Pretendard Variable\", sans-serif; text-decoration: none; color: var(--muted, #686865); } .ds-control:hover { background: var(--surface-muted, #F5F5F4); } .ds-control[aria-current] { color: var(--text, #20201F); font-weight: 700; } .ds-control:focus-visible { outline: 3px solid var(--focus, #745015); outline-offset: 2px; } .ds-control:active { transform: translateY(1px); }"
+    },
+    {
+      "kind": "custom",
+      "name": "한마디",
+      "refersTo": "review-text",
+      "description": "사진이 없는 본문 예시",
+      "html": "<p class=\"ds-review\">들기름 막국수. 면 추가 꼭 해.</p>",
+      "css": ".ds-review { font: 400 1rem/1.55 \"Pretendard Variable\", sans-serif; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--text, #20201F); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "WMT 화면 기준",
+    "overview": "피드 한 항목에서 가게 이름, 친구 이름과 별점, 그 친구의 말이 차례로 읽혀야 한다. 사진이 없을 때도 같은 순서를 지킨다. 구현값은 [공통 스타일](src/styles.css)의 `:root`에서 관리한다.",
+    "keyCharacteristics": [
+      "흰 바탕에 먹색 글자를 쓴다.",
+      "날짜와 주소는 회색, 개인 평점의 별은 호박색이다.",
+      "가게 평균에는 ‘전체 평균’을 붙인다.",
+      "현재 탭은 글자 굵기와 아이콘 선 두께로도 구분한다.",
+      "삭제처럼 되돌리기 어려운 동작은 붉은색과 구체적인 동작명을 함께 쓴다."
+    ],
+    "rules": [],
+    "dos": [
+      "이름을 끝까지 읽을 수 있고 별점과 수정 버튼이 화면을 벗어나지 않는다.",
+      "빈 사진 칸이 없고, 여러 장을 넘기고 닫아도 보던 후기에 머문다.",
+      "본문을 접고 펼칠 수 있고 등록 시각과 방문일을 구별할 수 있다.",
+      "뒤로 가면 보던 문장과 펼침 상태가 유지된다.",
+      "식당 검색과 다른 탭을 이용할 수 있다.",
+      "초점 위치를 확인할 수 있고 시스템의 동작 줄이기 설정을 따른다."
+    ],
+    "donts": [
+      "피드에 반복되는 테두리와 가로 구분선을 추가하지 않는다.",
+      "피드와 후기에는 그림자를 쓰지 않는다."
+    ]
+  }
+}

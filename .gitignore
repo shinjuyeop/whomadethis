@@ -15,6 +15,14 @@ dist/
 .vscode/*
 !.vscode/extensions.json
 .vercel/
+/.agents/skills/impeccable/
+/.impeccable/config.local.json
+/.impeccable/live/
+/.impeccable/surfaces/
+/.impeccable/review/
+/.impeccable/critique/
+/.impeccable/audit/
+/.impeccable/mocks/
 
 # Logs
 *.log
