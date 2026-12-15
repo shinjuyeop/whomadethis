@@ -279,7 +279,7 @@ export function RestaurantSearch({
                         <small>
                           {restaurant
                             ? `친구들의 후기 ${restaurant.reviewCount}개`
-                            : item.category || '음식점'}
+                            : item.category?.replace(/\s*>\s*/g, ' · ') || '음식점'}
                         </small>
                       </span>
                     )

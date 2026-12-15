@@ -70,7 +70,7 @@ export function MyPage() {
   }
 
   const stats = [
-    ['작성한 후기', dashboard.stats.reviewCount.toLocaleString()],
+    ['후기', dashboard.stats.reviewCount.toLocaleString()],
     ['사진', dashboard.stats.photoCount.toLocaleString()],
     ['평균 별점', dashboard.stats.averageRating?.toFixed(1) ?? '—'],
   ]
@@ -114,8 +114,8 @@ export function MyPage() {
         <section className="my-stats" aria-label="내 방문 통계" aria-busy={dashboard.status === 'loading'}>
           {stats.map(([label, value]) => (
             <div key={label}>
-              <strong>{dashboard.status === 'loading' ? '—' : value}</strong>
               <span>{label}</span>
+              <strong>{dashboard.status === 'loading' ? '—' : value}</strong>
             </div>
           ))}
         </section>
@@ -135,7 +135,7 @@ export function MyPage() {
             <div className="empty-state empty-state--left"><strong>아직 남긴 기록이 없어요.</strong></div>
           )}
           {dashboard.items.length > 0 && (
-            <div className="activity-list activity-list--compact">
+            <div className="activity-list">
               {dashboard.items.map((review) => (
                 <ActivityReviewItem
                   key={review.id}

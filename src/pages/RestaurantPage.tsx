@@ -77,10 +77,10 @@ export function RestaurantPage() {
   return (
     <main className="restaurant-page content-page" tabIndex={-1} ref={page} aria-label="가게 상세">
       <div className="restaurant-page-column">
-        <nav className="restaurant-page-nav" aria-label="가게 탐색">
+        <nav className="detail-nav" aria-label="가게 탐색">
           <BackLink escapeToGoBack />
           {restaurant && state?.backLabel !== '지도' && (
-            <Link className="restaurant-map-link" to={mapPath}>
+            <Link className="detail-map-link" to={mapPath}>
               <AppIcon name="map" /> 지도 보기
             </Link>
           )}

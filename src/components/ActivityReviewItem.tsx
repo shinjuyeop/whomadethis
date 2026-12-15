@@ -64,7 +64,6 @@ export function ActivityReviewItem({
       className={`activity-item${compact ? ' activity-item--compact' : ''}`}
     >
       <header className="activity-heading">
-        {showAuthor && <ReviewAuthor review={review} source="feed" />}
         <div className="activity-restaurant-row">
           <Link {...restaurantLink(review.restaurant.id, location)}>
             <span>{review.restaurant.name}</span>
@@ -74,27 +73,8 @@ export function ActivityReviewItem({
             <ReviewRating authorNickname={review.authorNickname} rating={review.rating} />
           )}
         </div>
+        {showAuthor && <ReviewAuthor review={review} source="feed" />}
       </header>
-
-      {visiblePhotos.length > 0 && (
-        <div className={`activity-photos activity-photos--${Math.min(visiblePhotos.length, 2)}`}>
-          {visiblePhotos.map((photo, index) => (
-            <button
-              key={photo.id}
-              type="button"
-              className="activity-photo-button"
-              onClick={() => setViewerIndex(index)}
-              aria-label={`${review.restaurant.name} 방문 사진 ${index + 1} 크게 보기`}
-            >
-              <img
-                src={photo.signedUrl ?? undefined}
-                alt={`${review.restaurant.name} 방문 사진 ${index + 1}`}
-                loading="lazy"
-              />
-            </button>
-          ))}
-        </div>
-      )}
 
       {review.content && (
         <>
@@ -113,6 +93,26 @@ export function ActivityReviewItem({
           )}
         </>
       )}
+
+      {visiblePhotos.length > 0 && (
+        <div className="review-photo-grid">
+          {(compact ? visiblePhotos.slice(0, 1) : visiblePhotos).map((photo, index) => (
+            <button
+              key={photo.id}
+              type="button"
+              onClick={() => setViewerIndex(index)}
+              aria-label={`${review.restaurant.name} 방문 사진 ${index + 1} 크게 보기`}
+            >
+              <img
+                src={photo.signedUrl ?? undefined}
+                alt={`${review.restaurant.name} 방문 사진 ${index + 1}`}
+                loading="lazy"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
       <footer className="activity-meta">
         {restaurantAddress && (
           <address className="activity-address">
@@ -130,7 +130,7 @@ export function ActivityReviewItem({
             aria-label={`${review.restaurant.name} 후기 수정`}
             onClick={onEdit}
           >
-            후기 수정
+            수정
           </button>
         )}
       </footer>

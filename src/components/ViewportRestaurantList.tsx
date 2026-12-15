@@ -108,10 +108,9 @@ export function ViewportRestaurantSheet({
       >
         <span className="viewport-sheet-handle" aria-hidden="true" />
         <header>
-          <div>
-            <h2 id="viewport-sheet-title">이 지역의 기록</h2>
-            <span>{restaurants.length}곳</span>
-          </div>
+          <h2 id="viewport-sheet-title">
+            이 지역의 기록 <span>{restaurants.length}</span>
+          </h2>
           <button
             type="button"
             autoFocus
