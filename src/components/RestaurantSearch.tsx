@@ -18,6 +18,8 @@ import type {
 import { AppIcon } from './AppIcon'
 
 interface RestaurantSearchProps {
+  query: string
+  onQueryChange: (query: string) => void
   viewport: MapViewport | null
   manualLocation: LocatedRestaurantSearchResult | null
   onLocate: (restaurant: RestaurantSearchResult) => void | Promise<void>
@@ -33,6 +35,8 @@ const SEARCH_UNAVAILABLE_MESSAGE =
   '검색 서비스를 일시적으로 사용할 수 없습니다.'
 
 export function RestaurantSearch({
+  query,
+  onQueryChange,
   viewport,
   manualLocation,
   onLocate,
@@ -46,7 +50,6 @@ export function RestaurantSearch({
   const location = useLocation()
   const inputRef = useRef<HTMLInputElement>(null)
   const searchRequestRef = useRef(0)
-  const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
   const [result, setResult] = useState<RestaurantSearchResponse | null>(null)
   const [searchAnchor, setSearchAnchor] = useState<MapViewport | null>(null)
@@ -80,6 +83,21 @@ export function RestaurantSearch({
         (searchAnchor &&
           hasMeaningfulViewportChange(searchAnchor, viewport))),
   )
+
+  function changeQuery(nextQuery: string) {
+    onQueryChange(nextQuery)
+    setMessage('')
+    if (nextQuery && nextQuery.trim() === submittedQuery) return
+    searchRequestRef.current += 1
+    setIsLoading(false)
+    setIsLocatingResult(false)
+    setResult(null)
+    setSelectedResult(null)
+    setAreResultsCollapsed(false)
+    setSearchMode('general')
+    setContextLabel('')
+    onClearLocation()
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -209,27 +227,13 @@ export function RestaurantSearch({
         </h2>
         <form className="search-form" onSubmit={handleSubmit}>
           <label className="sr-only" htmlFor="restaurant-query">
-            음식점 또는 지역 검색
+            음식점 이름 또는 주소 검색
           </label>
           <input
             ref={inputRef}
             id="restaurant-query"
             value={query}
-            onChange={(event) => {
-              const nextQuery = event.target.value
-              setQuery(nextQuery)
-              if (nextQuery.trim() !== submittedQuery) {
-                searchRequestRef.current += 1
-                setIsLoading(false)
-                setIsLocatingResult(false)
-                setResult(null)
-                setSelectedResult(null)
-                setAreResultsCollapsed(false)
-                setSearchMode('general')
-                setContextLabel('')
-                onClearLocation()
-              }
-            }}
+            onChange={(event) => changeQuery(event.target.value)}
             placeholder="음식점 이름 또는 주소 검색"
             autoComplete="off"
             maxLength={100}
@@ -241,6 +245,18 @@ export function RestaurantSearch({
               <AppIcon name="search" />
             )}
           </button>
+          {query && (
+            <button
+              type="button"
+              aria-label="검색어 지우기"
+              onClick={() => {
+                changeQuery('')
+                inputRef.current?.focus()
+              }}
+            >
+              <AppIcon name="x" />
+            </button>
+          )}
         </form>
 
         {message && (
@@ -277,8 +293,8 @@ export function RestaurantSearch({
                         <span>{item.roadAddress || item.address || '주소 정보 없음'}</span>
                         <small>
                           {restaurant
-                            ? `친구들의 후기 ${restaurant.reviewCount}개`
-                            : item.category?.replace(/\s*>\s*/g, ' · ') || '음식점'}
+                            ? `후기 ${restaurant.reviewCount}개 보기`
+                            : ['위치 보기', item.category?.replace(/\s*>\s*/g, ' · ')].filter(Boolean).join(' · ')}
                         </small>
                       </span>
                     )
@@ -287,7 +303,7 @@ export function RestaurantSearch({
                         {restaurant ? (
                           <Link
                             className="search-result-location"
-                            aria-label={`${item.title} 상세 보기`}
+                            aria-label={`${item.title} 후기 ${restaurant.reviewCount}개 보기`}
                             {...restaurantLink(restaurant.id, location, '검색 결과')}
                           >
                             {summary}
@@ -341,7 +357,7 @@ export function RestaurantSearch({
               aria-label={`${selectedResult.title} 후기 남기기`}
               onClick={() => handleReview(selectedResult)}
             >
-              후기
+              후기 남기기
             </button>
             <button
               className="selected-search-result-action"

@@ -8,12 +8,15 @@ interface MarkerEntry {
   selected: boolean
 }
 
-function restaurantIcon(maps: NaverMapsNamespace, selected: boolean): NaverHtmlIcon {
+function restaurantIcon(maps: NaverMapsNamespace, restaurant: Restaurant, selected: boolean): NaverHtmlIcon {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.dataset.restaurantId = restaurant.id
+  button.className = selected ? 'restaurant-marker restaurant-marker--selected' : 'restaurant-marker'
+  button.setAttribute('aria-label', `${restaurant.name} 후기 보기`)
   return {
-    content: selected
-      ? '<div class="restaurant-marker restaurant-marker--selected"></div>'
-      : '<div class="restaurant-marker"></div>',
-    anchor: new maps.Point(18, selected ? 36 : 18),
+    content: button.outerHTML,
+    anchor: new maps.Point(22, selected ? 40 : 22),
   }
 }
 
@@ -64,8 +67,8 @@ export function useRestaurantMarkers(
       const selected = restaurant.id === selectedId
       const existing = entries.get(restaurant.id)
       if (existing) {
-        if (existing.selected !== selected) {
-          existing.marker.setIcon(restaurantIcon(maps, selected))
+        if (existing.selected !== selected || existing.restaurant.name !== restaurant.name) {
+          existing.marker.setIcon(restaurantIcon(maps, restaurant, selected))
           existing.marker.setZIndex(selected ? 1 : 0)
           existing.selected = selected
         }
@@ -88,7 +91,7 @@ export function useRestaurantMarkers(
           restaurant.longitude,
         ),
         title: restaurant.name,
-        icon: restaurantIcon(maps, selected),
+        icon: restaurantIcon(maps, restaurant, selected),
         zIndex: selected ? 1 : 0,
       })
       const entry: MarkerEntry = {

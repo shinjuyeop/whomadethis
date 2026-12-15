@@ -85,7 +85,7 @@ export function NaverMap({
   const [state, setState] = useState<MapState>(
     clientId ? 'loading' : 'missing-config',
   )
-  const [errorMessage, setErrorMessage] = useState('')
+  const [retryCount, setRetryCount] = useState(0)
   const [locationState, setLocationState] = useState<LocationState>('idle')
   const [locationMessage, setLocationMessage] = useState('')
 
@@ -108,14 +108,8 @@ export function NaverMap({
         setMap(nextMap)
         setState('ready')
       })
-      .catch((error: unknown) => {
-        if (cancelled) return
-        setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : '지도를 불러오는 중 오류가 발생했습니다.',
-        )
-        setState('error')
+      .catch(() => {
+        if (!cancelled) setState('error')
       })
 
     return () => {
@@ -129,7 +123,7 @@ export function NaverMap({
       setMap(null)
       window.setTimeout(() => mapToDestroy?.destroy?.(), 0)
     }
-  }, [clientId])
+  }, [clientId, retryCount])
 
   useRestaurantMarkers(map, restaurants, selectedRestaurant?.id, onSelectRestaurant)
 
@@ -362,18 +356,6 @@ export function NaverMap({
       })
   }
 
-  if (state === 'missing-config') {
-    return (
-      <div className="map-message" role="status">
-        <strong>NAVER Maps 설정이 필요합니다.</strong>
-        <span>
-          <code>.env.local</code>에 <code>VITE_NAVER_MAP_CLIENT_ID</code>를
-          설정한 뒤 개발 서버를 다시 시작하세요.
-        </span>
-      </div>
-    )
-  }
-
   return (
     <div className="map-shell">
       {state === 'loading' && (
@@ -381,14 +363,38 @@ export function NaverMap({
           지도를 불러오는 중입니다…
         </div>
       )}
-      {state === 'error' && (
+      {(state === 'error' || state === 'missing-config') && (
         <div className="map-overlay map-overlay--error" role="alert">
-          <strong>지도를 표시하지 못했습니다.</strong>
-          <span>{errorMessage}</span>
-          <span>Client ID와 Web 서비스 URL 등록 상태를 확인하세요.</span>
+          <strong>지도를 불러오지 못했어요.</strong>
+          <span>가게 이름이나 주소로 검색할 수 있어요.</span>
+          {state === 'error' && (
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => {
+                setState('loading')
+                setRetryCount((count) => count + 1)
+              }}
+            >
+              지도 다시 불러오기
+            </button>
+          )}
         </div>
       )}
-      <div ref={containerRef} className="map-container" aria-label="음식점 지도" />
+      <div
+        ref={containerRef}
+        className="map-container"
+        aria-label="음식점 지도"
+        onClickCapture={(event) => {
+          // Keyboard clicks have no pointer coordinates for the map SDK.
+          if (event.detail !== 0 || !(event.target instanceof HTMLButtonElement)) return
+          const id = event.target.dataset.restaurantId
+          if (!id) return
+          event.stopPropagation()
+          const restaurant = restaurants.find((item) => item.id === id)
+          if (restaurant) onSelectRestaurant(restaurant)
+        }}
+      />
       {state === 'ready' && (
         <div className="map-location-control">
           {locationMessage && (

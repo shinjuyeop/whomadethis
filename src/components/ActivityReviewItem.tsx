@@ -116,7 +116,10 @@ export function ActivityReviewItem({
       <footer className="activity-meta">
         {restaurantAddress && (
           <address className="activity-address">
-            <Link to={`/map?restaurant=${encodeURIComponent(review.restaurant.id)}`}>
+            <Link
+              to={`/map?restaurant=${encodeURIComponent(review.restaurant.id)}`}
+              state={location.pathname === '/feed' ? { feedKey: location.state?.feedKey ?? location.key } : null}
+            >
               <AppIcon name="pin" />
               <span>{restaurantAddress}</span>
             </Link>

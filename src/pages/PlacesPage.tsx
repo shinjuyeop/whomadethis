@@ -66,11 +66,13 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
   const [selectedSearchResult, setSelectedSearchResult] =
     useState<LocatedRestaurantSearchResult | null>(null)
   const searchLocationRequestRef = useRef(0)
+  const [searchQuery, setSearchQuery] = useState('')
   const [searchResetKey, setSearchResetKey] = useState(0)
   const [viewport, setViewport] = useState<MapViewport | null>(null)
   const [visibleRestaurants, setVisibleRestaurants] = useState<Restaurant[]>([])
   const [hasSearchResults, setHasSearchResults] = useState(false)
   const [isViewportSheetOpen, setIsViewportSheetOpen] = useState(false)
+  const listTrigger = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState('')
   const { restaurants, status, refresh } = useRestaurants()
   const authorFilter = useAuthorMapFilter(requestedAuthorId)
@@ -83,6 +85,10 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
   const selectedRestaurant =
     restaurants.find((restaurant) => restaurant.id === selectedRestaurantId) ??
     null
+  const selectedVisible = visibleRestaurants.some(({ id }) => id === selectedRestaurantId)
+  const missingRestaurant = status === 'success' && selectedRestaurantId !== null && !selectedRestaurant
+  const emptyArea = viewport && status === 'success' && !hasSearchResults &&
+    !missingRestaurant && !requestedAuthorId && visibleRestaurants.length === 0
   const workflow = useReviewWorkflow({
     userId: profile.id,
     onSaved: ({ restaurantId, message }) => {
@@ -109,6 +115,15 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
     setSearchResetKey((key) => key + 1)
     setHasSearchResults(false)
   }, [])
+
+  useEffect(() => {
+    if (inactive || workflow.editor || isViewportSheetOpen || !hasSearchResults) return
+    function dismissSearch(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.isComposing) handleMapClick()
+    }
+    window.addEventListener('keydown', dismissSearch)
+    return () => window.removeEventListener('keydown', dismissSearch)
+  }, [handleMapClick, hasSearchResults, inactive, isViewportSheetOpen, workflow.editor])
 
   const handleViewportChange = useCallback((nextViewport: MapViewport) => {
     setViewport(nextViewport)
@@ -246,6 +261,8 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
         <aside className="map-sidebar" aria-label="음식점 검색과 선택 정보">
           <RestaurantSearch
             key={searchResetKey}
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
             viewport={viewport}
             manualLocation={
               selectedSearchResult?.kind === 'manual'
@@ -262,10 +279,7 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
           />
 
           {requestedAuthorId && (
-            <div
-              className={`map-author-filter map-author-filter--${authorFilter.status}`}
-              role="status"
-            >
+            <div className="map-author-filter" role="status">
               <div>
                 <strong>
                   {authorFilter.status === 'loading'
@@ -284,7 +298,7 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
             </div>
           )}
 
-          {selectedRestaurant && !hasSearchResults && (
+          {selectedRestaurant && !hasSearchResults && (!viewport || (isMobile && selectedVisible)) && (
             <Link
               className="map-place-link"
               {...restaurantLink(selectedRestaurant.id, location)}
@@ -294,6 +308,13 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
               후기 {selectedRestaurant.reviewCount}개
               <AppIcon name="arrow" />
             </Link>
+          )}
+
+          {missingRestaurant && (
+            <div className="restaurant-load-status inline-error" role="status">
+              이 가게를 찾을 수 없어요.
+              <Link to="/map" replace>전체 지도</Link>
+            </div>
           )}
 
           {notice && (
@@ -315,9 +336,10 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
             </div>
           )}
 
-          {!isMobile && !hasSearchResults && (
+          {!isMobile && !hasSearchResults && status !== 'error' && viewport && (
             <ViewportRestaurantList
               restaurants={visibleRestaurants}
+              selectedId={selectedRestaurant?.id}
               status={status}
             />
           )}
@@ -342,11 +364,16 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
             onViewportChange={handleViewportChange}
             onVisibleRestaurantsChange={handleVisibleRestaurantsChange}
           />
+          {isMobile && emptyArea && (
+            <p className="map-empty" role="status">이 지역에는 아직 기록이 없어요.</p>
+          )}
           {isMobile && !hasSearchResults && visibleRestaurants.length > 0 && (
             <button
+              ref={listTrigger}
               type="button"
               className="viewport-list-trigger"
-              aria-label="이 지역의 기록 보기"
+              aria-label={`이 지역 ${visibleRestaurants.length}곳의 기록 보기`}
+              aria-haspopup="dialog"
               aria-expanded={isViewportSheetOpen}
               onClick={() => setIsViewportSheetOpen(true)}
             >
@@ -359,8 +386,12 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
       {isMobile && isViewportSheetOpen && visibleRestaurants.length > 0 && (
         <ViewportRestaurantSheet
           restaurants={visibleRestaurants}
+          selectedId={selectedRestaurant?.id}
           inactive={inactive}
-          onClose={() => setIsViewportSheetOpen(false)}
+          onClose={() => {
+            setIsViewportSheetOpen(false)
+            requestAnimationFrame(() => listTrigger.current?.focus({ preventScroll: true }))
+          }}
         />
       )}
 

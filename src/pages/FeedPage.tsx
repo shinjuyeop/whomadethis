@@ -6,7 +6,8 @@ import { useFeedReviews } from '../hooks/useFeedReviews'
 
 export function FeedPage() {
   const { feedPositions, profile } = useOutletContext<AuthenticatedOutletContext>()
-  const entry = profile.id + ':' + useLocation().key
+  const location = useLocation()
+  const entry = profile.id + ':' + (location.state?.feedKey ?? location.key)
   const [saved] = useState(() => feedPositions.get(entry))
   const scroller = useRef<HTMLElement>(null)
   const restored = useRef(false)

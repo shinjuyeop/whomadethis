@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { restaurantLink } from '../lib/restaurantNavigation'
 import type { Restaurant } from '../types/database'
@@ -6,9 +6,10 @@ import { AppIcon } from './AppIcon'
 
 interface RestaurantRowsProps {
   restaurants: Restaurant[]
+  selectedId?: string
 }
 
-function RestaurantRows({ restaurants }: RestaurantRowsProps) {
+function RestaurantRows({ restaurants, selectedId }: RestaurantRowsProps) {
   const location = useLocation()
   return (
     <ul className="viewport-restaurant-list">
@@ -17,9 +18,15 @@ function RestaurantRows({ restaurants }: RestaurantRowsProps) {
           restaurant.reviewCount > 0 && restaurant.averageRating !== null
         return (
           <li key={restaurant.id}>
-            <Link {...restaurantLink(restaurant.id, location, '이 지역의 기록')}>
+            <Link
+              {...restaurantLink(restaurant.id, location, '이 지역의 기록')}
+              aria-current={restaurant.id === selectedId ? 'location' : undefined}
+            >
               <span className="viewport-restaurant-copy">
-                <strong>{restaurant.name}</strong>
+                <strong>
+                  {restaurant.id === selectedId && <AppIcon name="pin" />}
+                  {restaurant.name}
+                </strong>
                 <small>
                   {restaurant.category?.replace(/\s*>\s*/g, ' · ') || '음식점'}
                 </small>
@@ -30,8 +37,8 @@ function RestaurantRows({ restaurants }: RestaurantRowsProps) {
                 </span>
               </span>
               <span className="viewport-restaurant-stats">
-                {hasRating && <strong>평균 {restaurant.averageRating?.toFixed(1)}</strong>}
-                <small>후기 {restaurant.reviewCount}</small>
+                {hasRating && <strong>전체 평균 {restaurant.averageRating?.toFixed(1)}</strong>}
+                <small>후기 {restaurant.reviewCount}개</small>
               </span>
             </Link>
           </li>
@@ -47,6 +54,7 @@ interface ViewportRestaurantListProps extends RestaurantRowsProps {
 
 export function ViewportRestaurantList({
   restaurants,
+  selectedId,
   status,
 }: ViewportRestaurantListProps) {
   return (
@@ -55,11 +63,9 @@ export function ViewportRestaurantList({
       aria-labelledby="viewport-restaurant-title"
     >
       <header>
-        <div>
-          <h2 id="viewport-restaurant-title">
-            이 지역의 기록 <span>{restaurants.length}</span>
-          </h2>
-        </div>
+        <h2 id="viewport-restaurant-title">
+          이 지역의 기록 <span>{restaurants.length}곳</span>
+        </h2>
       </header>
       {status === 'loading' ? (
         <p className="viewport-restaurant-state">기록을 불러오는 중…</p>
@@ -68,7 +74,7 @@ export function ViewportRestaurantList({
           지도를 움직여 친구들의 기록을 찾아보세요.
         </p>
       ) : (
-        <RestaurantRows restaurants={restaurants} />
+        <RestaurantRows restaurants={restaurants} selectedId={selectedId} />
       )}
     </section>
   )
@@ -81,47 +87,57 @@ interface ViewportRestaurantSheetProps extends RestaurantRowsProps {
 
 export function ViewportRestaurantSheet({
   restaurants,
+  selectedId,
   inactive,
   onClose,
 }: ViewportRestaurantSheetProps) {
-  useEffect(() => {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const lastRow = useRef<HTMLAnchorElement | null>(null)
+
+  useLayoutEffect(() => {
     if (inactive) return
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [inactive, onClose])
+    const sheet = dialog.current
+    if (!sheet) return
+    sheet.showModal()
+    lastRow.current?.focus({ preventScroll: true })
+    return () => sheet.close()
+  }, [inactive])
 
   return (
-    <div
+    <dialog
+      ref={dialog}
       className="viewport-sheet-backdrop"
-      onMouseDown={(event) => {
+      aria-labelledby="viewport-sheet-title"
+      onCancel={onClose}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return
+        // WebKit can skip links during native Tab navigation.
+        event.preventDefault()
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, a[href]'))
+        const index = controls.findIndex((element) => element === event.target)
+        const next = index + (event.shiftKey ? -1 : 1)
+        controls[(next + controls.length) % controls.length].focus()
+      }}
+      onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
+        if (event.target instanceof Element) lastRow.current = event.target.closest('a')
       }}
     >
-      <section
-        className="viewport-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="viewport-sheet-title"
-      >
-        <span className="viewport-sheet-handle" aria-hidden="true" />
+      <section className="viewport-sheet">
         <header>
           <h2 id="viewport-sheet-title">
-            이 지역의 기록 <span>{restaurants.length}</span>
+            이 지역의 기록 <span>{restaurants.length}곳</span>
           </h2>
           <button
             type="button"
-            autoFocus
             aria-label="이 지역의 기록 닫기"
             onClick={onClose}
           >
             <AppIcon name="x" />
           </button>
         </header>
-        <RestaurantRows restaurants={restaurants} />
+        <RestaurantRows restaurants={restaurants} selectedId={selectedId} />
       </section>
-    </div>
+    </dialog>
   )
 }
