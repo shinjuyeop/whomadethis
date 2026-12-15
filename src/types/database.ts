@@ -54,7 +54,7 @@ export interface ActivityReview extends Review {
   restaurant: ReviewRestaurant
 }
 
-export interface MyReviewStats {
+export interface ReviewStats {
   visitedRestaurantCount: number
   reviewCount: number
   photoCount: number

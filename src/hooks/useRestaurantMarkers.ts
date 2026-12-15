@@ -5,11 +5,22 @@ interface MarkerEntry {
   marker: NaverMarkerInstance
   listener: NaverMapsEventListener
   restaurant: Restaurant
+  selected: boolean
+}
+
+function restaurantIcon(maps: NaverMapsNamespace, selected: boolean): NaverHtmlIcon {
+  return {
+    content: selected
+      ? '<div class="restaurant-marker restaurant-marker--selected"></div>'
+      : '<div class="restaurant-marker"></div>',
+    anchor: new maps.Point(18, selected ? 36 : 18),
+  }
 }
 
 export function useRestaurantMarkers(
   map: NaverMapInstance | null,
   restaurants: Restaurant[],
+  selectedId: string | undefined,
   onSelect: (restaurant: Restaurant) => void,
 ) {
   const entriesRef = useRef(new Map<string, MarkerEntry>())
@@ -50,8 +61,14 @@ export function useRestaurantMarkers(
     }
 
     for (const restaurant of restaurants) {
+      const selected = restaurant.id === selectedId
       const existing = entries.get(restaurant.id)
       if (existing) {
+        if (existing.selected !== selected) {
+          existing.marker.setIcon(restaurantIcon(maps, selected))
+          existing.marker.setZIndex(selected ? 1 : 0)
+          existing.selected = selected
+        }
         const locationChanged =
           existing.restaurant.latitude !== restaurant.latitude ||
           existing.restaurant.longitude !== restaurant.longitude
@@ -71,10 +88,13 @@ export function useRestaurantMarkers(
           restaurant.longitude,
         ),
         title: restaurant.name,
+        icon: restaurantIcon(maps, selected),
+        zIndex: selected ? 1 : 0,
       })
       const entry: MarkerEntry = {
         marker,
         restaurant,
+        selected,
         listener: maps.Event.addListener(marker, 'click', () => {
           const current = entriesRef.current.get(restaurant.id)
           if (current) onSelectRef.current(current.restaurant)
@@ -82,5 +102,5 @@ export function useRestaurantMarkers(
       }
       entries.set(restaurant.id, entry)
     }
-  }, [map, restaurants])
+  }, [map, restaurants, selectedId])
 }

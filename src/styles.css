@@ -1,10 +1,4 @@
-@font-face {
-  font-family: "Pretendard Variable";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("/assets/fonts/PretendardVariable.woff2") format("woff2");
-}
+@import "@fontsource-variable/pretendard/dynamic-subset.css";
 
 :root {
   font-family: "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -237,11 +231,11 @@ a {
 .map-shell {
   position: relative;
   overflow: hidden;
-  background: #edf0ed;
+  background: var(--surface-muted);
 }
 
 .map-container {
-  background: #edf0ed;
+  background: var(--surface-muted);
 }
 
 .map-overlay,
@@ -258,7 +252,7 @@ a {
   position: absolute;
   z-index: 2;
   inset: 0;
-  background: #edf0ed;
+  background: var(--surface-muted);
 }
 
 .map-overlay--error {
@@ -266,7 +260,7 @@ a {
 }
 
 .map-message {
-  background: #edf0ed;
+  background: var(--surface-muted);
 }
 
 .map-message strong {
@@ -318,7 +312,7 @@ a {
   margin-top: 8px;
   padding: 0 15px;
   overflow: hidden;
-  border: 1px solid rgb(22 128 82 / 22%);
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--accent-dark);
@@ -331,15 +325,12 @@ a {
 }
 
 .area-search-button:hover:not(:disabled) {
-  border-color: rgb(22 128 82 / 38%);
-  background: #fbfdfc;
+  background: var(--surface-muted);
 }
 
 .search-panel:focus-within {
-  border-color: rgb(22 128 82 / 34%);
-  box-shadow:
-    var(--shadow-floating),
-    0 0 0 3px rgb(22 128 82 / 8%);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .search-form {
@@ -370,16 +361,10 @@ a {
   font-size: var(--type-body);
 }
 
-.search-form input:focus,
 .auth-form input:focus,
 .profile-form input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgb(22 116 71 / 10%);
-}
-
-.search-form input:focus {
-  border-color: transparent;
-  box-shadow: none;
+  box-shadow: 0 0 0 3px rgb(32 32 31 / 10%);
 }
 
 .search-form button {
@@ -392,7 +377,7 @@ a {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #4f5852;
+  color: var(--muted);
   font-weight: 700;
 }
 
@@ -599,14 +584,6 @@ a {
   font-size: var(--type-meta);
 }
 
-.restaurant-load-status--success {
-  display: none;
-}
-
-.restaurant-load-status p {
-  margin: 0;
-}
-
 .inline-error {
   display: flex;
   align-items: center;
@@ -636,7 +613,7 @@ a {
 .home-notice {
   margin-top: 8px;
   padding: 10px 12px;
-  border: 1px solid rgb(22 116 71 / 22%);
+  border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 3px 10px rgb(32 37 34 / 8%);
 }
@@ -650,7 +627,7 @@ a {
   gap: 12px;
   margin-top: 8px;
   padding: 11px 12px;
-  border: 1px solid rgb(22 128 82 / 18%);
+  border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
   box-shadow: var(--shadow-floating);
@@ -658,13 +635,14 @@ a {
 }
 
 .map-author-filter > div {
-  display: grid;
+  display: flex;
+  align-items: baseline;
   min-width: 0;
-  gap: 2px;
+  gap: 6px;
 }
 
-.map-author-filter span,
 .map-author-filter small {
+  flex: none;
   color: var(--muted);
   font-size: var(--type-meta);
 }
@@ -1027,7 +1005,7 @@ a {
 .rating-field > label,
 .photo-field-heading label {
   margin-top: 7px;
-  color: #424944;
+  color: var(--accent-hover);
   font-size: var(--type-meta);
   font-weight: 600;
 }
@@ -1111,7 +1089,7 @@ a {
 .review-form > input:focus,
 .review-form textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgb(22 116 71 / 10%);
+  box-shadow: 0 0 0 3px rgb(32 32 31 / 10%);
 }
 
 .rating-field {
@@ -1481,7 +1459,7 @@ a {
 .auth-form label,
 .profile-form label {
   margin-top: 7px;
-  color: #424944;
+  color: var(--accent-hover);
   font-size: var(--type-meta);
   font-weight: 600;
 }
@@ -1603,7 +1581,7 @@ a {
 code {
   padding: 2px 5px;
   border-radius: 4px;
-  background: rgb(22 116 71 / 8%);
+  background: var(--surface-muted);
   font-size: var(--type-meta);
 }
 
@@ -1674,6 +1652,45 @@ code {
   line-height: 1.4;
 }
 
+.restaurant-marker {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  cursor: pointer;
+}
+
+.restaurant-marker::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 30%);
+}
+
+.restaurant-marker--selected::before {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.restaurant-marker--selected::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: white;
+  transform: translateY(-3px);
+}
+
 .current-location-marker {
   display: grid;
   width: 22px;
@@ -1715,7 +1732,7 @@ code {
   max-width: 180px;
   padding: 5px 9px;
   overflow: hidden;
-  border: 1px solid rgb(22 128 82 / 24%);
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
@@ -2561,11 +2578,11 @@ code {
     box-shadow: none;
   }
 
+  .map-place-link,
   .map-author-filter {
     padding-right: 0;
     padding-left: 0;
-    border-right: 0;
-    border-left: 0;
+    border: 0;
     border-radius: 0;
     box-shadow: none;
   }

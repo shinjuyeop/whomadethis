@@ -1,15 +1,32 @@
+import { lazy, type ComponentType } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthenticatedApp } from './components/AuthenticatedApp'
-import { PlacesPage } from './pages/PlacesPage'
 import { FeedPage } from './pages/FeedPage'
 import { LoginPage } from './pages/LoginPage'
-import { MyPage } from './pages/MyPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SignupPage } from './pages/SignupPage'
-import { ProfilePage } from './pages/ProfilePage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { useAuth } from './hooks/useAuth'
+
+function PageLoadError() {
+  return (
+    <main className="content-column">
+      <div className="content-error" role="alert">
+        <p>화면을 불러오지 못했어요. 새로고침해 주세요.</p>
+        <button type="button" onClick={() => window.location.reload()}>새로고침</button>
+      </div>
+    </main>
+  )
+}
+
+function lazyPage(load: () => Promise<{ default: ComponentType }>) {
+  return lazy(() => load().catch(() => ({ default: PageLoadError })))
+}
+
+const PlacesPage = lazyPage(() => import('./pages/PlacesPage'))
+const MyPage = lazyPage(() => import('./pages/MyPage'))
+const ProfilePage = lazyPage(() => import('./pages/ProfilePage'))
 
 export default function App() {
   const { isPasswordRecovery, isLoading } = useAuth()
@@ -40,7 +57,7 @@ export default function App() {
           path="/restaurants/:restaurantId"
           element={<PlacesPage key={location.state?.mapKey ?? location.key} />}
         />
-        <Route path="/profiles/:userId" element={<ProfilePage />} />
+        <Route path="/profiles/:userId" element={<ProfilePage key={location.pathname} />} />
         <Route path="/my" element={<MyPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

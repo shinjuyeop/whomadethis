@@ -14,7 +14,6 @@ interface NaverLatLng {
 interface NaverLatLngBounds {
   getSW(): NaverLatLng
   getNE(): NaverLatLng
-  hasLatLng(latLng: NaverLatLng): boolean
 }
 
 interface NaverMapInstance {
@@ -42,11 +41,14 @@ interface NaverMarkerOptions {
   title?: string
   icon?: NaverHtmlIcon
   draggable?: boolean
+  zIndex?: number
 }
 
 interface NaverMarkerInstance {
   setMap(map: NaverMapInstance | null): void
   setPosition(position: NaverLatLng): void
+  setIcon(icon: NaverHtmlIcon): void
+  setZIndex(zIndex: number): void
   getPosition(): NaverLatLng
 }
 

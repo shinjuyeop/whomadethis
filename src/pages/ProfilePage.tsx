@@ -1,28 +1,24 @@
 import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { ReviewStats } from '../components/ReviewStats'
 import { ActivityReviewItem } from '../components/ActivityReviewItem'
 import { AppIcon } from '../components/AppIcon'
 import { BackLink } from '../components/BackLink'
 import type { AuthenticatedOutletContext } from '../components/AuthenticatedApp'
-import { usePublicProfile } from '../hooks/usePublicProfile'
+import { useProfileReviews } from '../hooks/useProfileReviews'
 
-export function ProfilePage() {
+export default function ProfilePage() {
   const { userId = '' } = useParams()
   const { profile: currentProfile } =
     useOutletContext<AuthenticatedOutletContext>()
-  const dashboard = usePublicProfile(userId)
+  const dashboard = useProfileReviews(userId)
   const isCurrentUser = currentProfile.id === userId
-  const stats = [
-    ['후기', dashboard.stats.reviewCount.toLocaleString()],
-    ['사진', dashboard.stats.photoCount.toLocaleString()],
-    ['평균 별점', dashboard.stats.averageRating?.toFixed(1) ?? '—'],
-  ]
 
   return (
     <main className="content-page public-profile-page">
       <div className="profile-column">
         <nav className="detail-nav" aria-label="프로필 탐색">
           <BackLink />
-          {dashboard.status === 'ready' && dashboard.stats.reviewCount > 0 && (
+          {dashboard.status === 'ready' && (dashboard.stats?.reviewCount ?? 0) > 0 && (
             <Link
               className="detail-map-link"
               to={`/map?author=${encodeURIComponent(userId)}`}
@@ -39,6 +35,7 @@ export function ProfilePage() {
         {dashboard.status === 'error' && (
           <div className="content-error" role="alert">
             <p>{dashboard.errorMessage} 잠시 후 다시 시도해 주세요.</p>
+            <button type="button" onClick={() => void dashboard.reload()}>다시 시도</button>
           </div>
         )}
         {dashboard.status === 'missing' && (
@@ -59,17 +56,10 @@ export function ProfilePage() {
               <h1>{dashboard.profile.nickname}</h1>
             </header>
 
-            <section
-              className="my-stats"
-              aria-label={`${dashboard.profile.nickname} 방문 통계`}
-            >
-              {stats.map(([label, value]) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </section>
+            <ReviewStats
+              label={`${dashboard.profile.nickname} 방문 통계`}
+              stats={dashboard.stats}
+            />
 
             <section
               className="public-profile-history"
@@ -105,9 +95,9 @@ export function ProfilePage() {
                   {dashboard.isLoadingMore ? '불러오는 중…' : '더 보기'}
                 </button>
               )}
-              {dashboard.loadMoreError && (
+              {dashboard.errorMessage && (
                 <p className="load-more-error" role="alert">
-                  {dashboard.loadMoreError}
+                  {dashboard.errorMessage}
                 </p>
               )}
             </section>

@@ -55,7 +55,7 @@ export function RestaurantDetail({
   onEditReview,
   onReviewsChanged,
 }: RestaurantDetailProps) {
-  const { revision } = useRealtime()
+  const revision = useRealtime('reviews', 'review_photos', 'profiles')
   const [reviews, setReviews] = useState<Review[]>([])
   const [status, setStatus] = useState<DetailStatus>('loading')
   const [message, setMessage] = useState('')

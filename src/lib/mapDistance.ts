@@ -40,6 +40,15 @@ export function isCoordinateInViewport(
   )
 }
 
+// Sort by a cached distance so panning costs one calculation per visible place.
+export function placesInViewport<T extends MapCoordinate>(places: T[], viewport: MapViewport) {
+  return places
+    .filter((place) => isCoordinateInViewport(place, viewport))
+    .map((place) => ({ place, distance: distanceInMeters(viewport.center, place) }))
+    .sort((a, b) => a.distance - b.distance)
+    .map(({ place }) => place)
+}
+
 export function hasMeaningfulViewportChange(
   previous: MapViewport,
   current: MapViewport,

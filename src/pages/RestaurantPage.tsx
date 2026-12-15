@@ -26,7 +26,7 @@ export function RestaurantPage() {
   const { state } = useLocation()
   const navigate = useNavigate()
   const { profile } = useOutletContext<AuthenticatedOutletContext>()
-  const { revision } = useRealtime()
+  const revision = useRealtime('restaurants', 'reviews')
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
   const [status, setStatus] = useState<PageStatus>('loading')
   const [refreshKey, setRefreshKey] = useState(0)

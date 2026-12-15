@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useReviewImageCleanup } from '../hooks/useReviewImageCleanup'
@@ -152,7 +152,9 @@ export function AuthenticatedApp() {
   return (
     <RealtimeProvider userId={profile.id}>
       <AppShell profile={profile}>
-        <Outlet context={{ profile, updateProfile, feedPositions }} />
+        <Suspense fallback={<div className="content-column" role="status">불러오는 중…</div>}>
+          <Outlet context={{ profile, updateProfile, feedPositions }} />
+        </Suspense>
       </AppShell>
     </RealtimeProvider>
   )

@@ -37,7 +37,7 @@ import { RestaurantPage } from './RestaurantPage'
 
 // Retain the live map only when the user opened this restaurant from it.
 // A direct visit to a restaurant must not load the SDK or request location.
-export function PlacesPage() {
+export default function PlacesPage() {
   const { restaurantId } = useParams()
   const location = useLocation()
   const [mapSearch, setMapSearch] = useState(() => restaurantId ? null : location.search)
@@ -72,7 +72,7 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
   const [hasSearchResults, setHasSearchResults] = useState(false)
   const [isViewportSheetOpen, setIsViewportSheetOpen] = useState(false)
   const [notice, setNotice] = useState('')
-  const { restaurants, status, errorMessage, refresh } = useRestaurants()
+  const { restaurants, status, refresh } = useRestaurants()
   const authorFilter = useAuthorMapFilter(requestedAuthorId)
   const displayedRestaurants = useMemo(() => {
     if (!requestedAuthorId) return restaurants
@@ -85,16 +85,11 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
     null
   const workflow = useReviewWorkflow({
     userId: profile.id,
-    onSaved: async ({ restaurantId, message }) => {
-      let nextMessage = message
-      try {
-        await refresh()
-      } catch {
-        nextMessage += ' 지도 정보는 잠시 후 다시 확인해 주세요.'
-      }
+    onSaved: ({ restaurantId, message }) => {
+      refresh()
       setSelectedRestaurantId(restaurantId)
       setSelectedSearchResult(null)
-      setNotice(nextMessage)
+      setNotice(message)
     },
   })
 
@@ -126,10 +121,6 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
     },
     [],
   )
-
-  const handleSearchResultsVisibilityChange = useCallback((visible: boolean) => {
-    setHasSearchResults(visible)
-  }, [])
 
   const handleClearSearchLocation = useCallback(() => {
     searchLocationRequestRef.current += 1
@@ -267,7 +258,7 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
             onReview={handleSearchReview}
             onManualReview={handleManualReview}
             onClearLocation={handleClearSearchLocation}
-            onResultsVisibilityChange={handleSearchResultsVisibilityChange}
+            onResultsVisibilityChange={setHasSearchResults}
           />
 
           {requestedAuthorId && (
@@ -276,12 +267,11 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
               role="status"
             >
               <div>
-                <span>작성자 지도</span>
                 <strong>
                   {authorFilter.status === 'loading'
                     ? '기록을 불러오는 중…'
                     : authorFilter.profile
-                      ? `${authorFilter.profile.nickname}님의 기록만 표시`
+                      ? `${authorFilter.profile.nickname}님의 기록`
                       : authorFilter.status === 'missing'
                         ? '프로필을 찾을 수 없어요'
                         : '기록을 불러오지 못했어요'}
@@ -315,32 +305,15 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
             </div>
           )}
 
-          <div
-            className={`restaurant-load-status restaurant-load-status--${status}`}
-            aria-live="polite"
-          >
-            {status === 'loading' && <p>장소를 불러오는 중…</p>}
-            {status === 'error' && (
-              <div className="inline-error" role="alert">
-                <p>{errorMessage}</p>
-                <button type="button" onClick={() => void refresh().catch(() => undefined)}>
-                  다시 시도
-                </button>
-              </div>
-            )}
-            {status === 'success' && !requestedAuthorId && restaurants.length === 0 && (
-              <p>첫 기록을 남기면 지도에 장소가 나타나요.</p>
-            )}
-            {status === 'success' && !requestedAuthorId && restaurants.length > 0 && (
-              <p>친구들이 남긴 장소 {restaurants.length}곳</p>
-            )}
-            {status === 'success' && requestedAuthorId && authorFilter.status === 'ready' && (
-              <p>
-                {authorFilter.profile?.nickname}님이 기록한 장소{' '}
-                {displayedRestaurants.length}곳
-              </p>
-            )}
-          </div>
+          {status === 'loading' && isMobile && (
+            <div className="restaurant-load-status" role="status">장소를 불러오는 중…</div>
+          )}
+          {status === 'error' && (
+            <div className="restaurant-load-status inline-error" role="alert">
+              저장된 장소를 불러오지 못했어요.
+              <button type="button" onClick={refresh}>다시 시도</button>
+            </div>
+          )}
 
           {!isMobile && !hasSearchResults && (
             <ViewportRestaurantList
@@ -369,7 +342,7 @@ function MapPage({ search, inactive }: { search: string; inactive: boolean }) {
             onViewportChange={handleViewportChange}
             onVisibleRestaurantsChange={handleVisibleRestaurantsChange}
           />
-          {isMobile && visibleRestaurants.length > 0 && (
+          {isMobile && !hasSearchResults && visibleRestaurants.length > 0 && (
             <button
               type="button"
               className="viewport-list-trigger"

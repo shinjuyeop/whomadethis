@@ -1,10 +1,9 @@
-import type { MyReviewStats } from '../types/database'
+import type { ReviewStats } from '../types/database'
 import {
   hydrateActivityReviewRows,
   type ActivityReviewPage,
   type ActivityReviewRow,
 } from './activityReviews'
-import { loadProfile } from './profiles'
 import { getSupabaseClient } from './supabase'
 
 interface UserReviewStatsRow {
@@ -18,18 +17,15 @@ interface UserRestaurantRow {
   restaurant_id: string
 }
 
-export const PUBLIC_PROFILE_PAGE_SIZE = 20
-
-export { loadProfile as loadPublicProfile }
-
-export async function loadUserReviewStats(
-  userId: string,
-): Promise<MyReviewStats> {
-  const { data, error } = await getSupabaseClient()
-    .rpc('get_user_review_stats', { p_user_id: userId })
-    .single()
+// Without a user ID the database uses the signed-in account.
+export async function loadReviewStats(userId?: string): Promise<ReviewStats> {
+  const client = getSupabaseClient()
+  const query = userId
+    ? client.rpc('get_user_review_stats', { p_user_id: userId })
+    : client.rpc('get_my_review_stats')
+  const { data, error } = await query.single()
   if (error || !data) {
-    throw new Error('프로필 통계를 불러오지 못했습니다.')
+    throw new Error('방문 통계를 불러오지 못했습니다.')
   }
 
   const row = data as UserReviewStatsRow
@@ -42,18 +38,18 @@ export async function loadUserReviewStats(
   }
 }
 
-export async function loadUserReviewPage(
-  userId: string,
-  limit = PUBLIC_PROFILE_PAGE_SIZE,
-  offset = 0,
+export async function loadProfileReviewPage(
+  userId: string | undefined,
+  limit: number,
+  offset: number,
 ): Promise<ActivityReviewPage> {
-  const { data, error } = await getSupabaseClient().rpc('list_user_reviews', {
-    p_user_id: userId,
-    p_limit: limit,
-    p_offset: offset,
-  })
+  const client = getSupabaseClient()
+  const params = { p_limit: limit, p_offset: offset }
+  const { data, error } = userId
+    ? await client.rpc('list_user_reviews', { ...params, p_user_id: userId })
+    : await client.rpc('list_my_reviews', params)
   if (error) {
-    throw new Error('프로필 후기를 불러오지 못했습니다.')
+    throw new Error('후기를 불러오지 못했습니다.')
   }
 
   return hydrateActivityReviewRows((data ?? []) as ActivityReviewRow[])

@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
+import { ReviewStats } from '../components/ReviewStats'
 import { ActivityReviewItem } from '../components/ActivityReviewItem'
 import type { AuthenticatedOutletContext } from '../components/AuthenticatedApp'
 import { ReviewEditor } from '../components/ReviewEditor'
 import { useAuth } from '../hooks/useAuth'
-import { useMyDashboard } from '../hooks/useMyDashboard'
+import { useProfileReviews } from '../hooks/useProfileReviews'
 import { useReviewWorkflow } from '../hooks/useReviewWorkflow'
 import { AuthActionError, signOut } from '../lib/auth'
 
-export function MyPage() {
+export default function MyPage() {
   const { profile, updateProfile } = useOutletContext<AuthenticatedOutletContext>()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const dashboard = useMyDashboard()
+  const dashboard = useProfileReviews()
   const [nickname, setNickname] = useState(profile.nickname)
   const [isEditing, setIsEditing] = useState(false)
   const [message, setMessage] = useState('')
@@ -69,97 +70,92 @@ export function MyPage() {
     }
   }
 
-  const stats = [
-    ['후기', dashboard.stats.reviewCount.toLocaleString()],
-    ['사진', dashboard.stats.photoCount.toLocaleString()],
-    ['평균 별점', dashboard.stats.averageRating?.toFixed(1) ?? '—'],
-  ]
 
   return (
     <>
       <main className="content-page my-page">
-      <div className="my-column">
-        <header className="my-header">
-          <div>
-            <h1>{profile.nickname}</h1>
-          </div>
-          <button type="button" onClick={() => setIsEditing((value) => !value)}>
-            {isEditing ? '취소' : '닉네임 수정'}
-          </button>
-        </header>
-
-        {isEditing && (
-          <form className="nickname-form" onSubmit={handleSubmit}>
-            <label htmlFor="my-nickname">닉네임</label>
+        <div className="my-column">
+          <header className="my-header">
             <div>
-              <input
-                id="my-nickname"
-                value={nickname}
-                onChange={(event) => setNickname(event.target.value)}
-                minLength={2}
-                maxLength={40}
-                required
-              />
-              <button type="submit" disabled={isSaving}>{isSaving ? '저장 중…' : '저장'}</button>
+              <h1>{profile.nickname}</h1>
             </div>
-          </form>
-        )}
-
-        {message && (
-          <p className={`form-message form-message--${messageKind}`} role={messageKind === 'error' ? 'alert' : 'status'}>
-            {message}
-          </p>
-        )}
-
-        <section className="my-stats" aria-label="내 방문 통계" aria-busy={dashboard.status === 'loading'}>
-          {stats.map(([label, value]) => (
-            <div key={label}>
-              <span>{label}</span>
-              <strong>{dashboard.status === 'loading' ? '—' : value}</strong>
-            </div>
-          ))}
-        </section>
-
-        <section className="my-history" aria-labelledby="my-history-title">
-          <div className="section-heading">
-            <h2 id="my-history-title">최근 기록</h2>
-          </div>
-          {dashboard.status === 'loading' && <div className="content-loading">내 기록을 불러오는 중…</div>}
-          {dashboard.status === 'error' && dashboard.items.length === 0 && (
-            <div className="content-error" role="alert">
-              <p>{dashboard.errorMessage} 잠시 후 다시 시도해 주세요.</p>
-              <button type="button" onClick={() => void dashboard.reload()}>다시 시도</button>
-            </div>
-          )}
-          {dashboard.status === 'ready' && dashboard.items.length === 0 && (
-            <div className="empty-state empty-state--left"><strong>아직 남긴 기록이 없어요.</strong></div>
-          )}
-          {dashboard.items.length > 0 && (
-            <div className="activity-list">
-              {dashboard.items.map((review) => (
-                <ActivityReviewItem
-                  key={review.id}
-                  review={review}
-                  compact
-                  onEdit={() => workflow.openActivityEdit(review)}
-                />
-              ))}
-            </div>
-          )}
-          {dashboard.hasMore && (
-            <button className="load-more-button" type="button" disabled={dashboard.isLoadingMore} onClick={() => void dashboard.loadMore()}>
-              {dashboard.isLoadingMore ? '불러오는 중…' : '더 보기'}
+            <button type="button" onClick={() => setIsEditing((value) => !value)}>
+              {isEditing ? '취소' : '닉네임 수정'}
             </button>
-          )}
-        </section>
+          </header>
 
-        <footer className="my-account">
-          <span>{user?.email}</span>
-          <button type="button" disabled={isSigningOut} onClick={() => void handleSignOut()}>
-            {isSigningOut ? '로그아웃 중…' : '로그아웃'}
-          </button>
-        </footer>
-      </div>
+          {isEditing && (
+            <form className="nickname-form" onSubmit={handleSubmit}>
+              <label htmlFor="my-nickname">닉네임</label>
+              <div>
+                <input
+                  id="my-nickname"
+                  value={nickname}
+                  onChange={(event) => setNickname(event.target.value)}
+                  minLength={2}
+                  maxLength={40}
+                  required
+                />
+                <button type="submit" disabled={isSaving}>{isSaving ? '저장 중…' : '저장'}</button>
+              </div>
+            </form>
+          )}
+
+          {message && (
+            <p className={`form-message form-message--${messageKind}`} role={messageKind === 'error' ? 'alert' : 'status'}>
+              {message}
+            </p>
+          )}
+
+          <ReviewStats
+            label="내 방문 통계"
+            stats={dashboard.stats}
+            loading={dashboard.status === 'loading'}
+          />
+
+          <section className="my-history" aria-labelledby="my-history-title">
+            <div className="section-heading">
+              <h2 id="my-history-title">최근 기록</h2>
+            </div>
+            {dashboard.status === 'loading' && <div className="content-loading">내 기록을 불러오는 중…</div>}
+            {dashboard.status === 'error' && (
+              <div className="content-error" role="alert">
+                <p>{dashboard.errorMessage} 잠시 후 다시 시도해 주세요.</p>
+                <button type="button" onClick={() => void dashboard.reload()}>다시 시도</button>
+              </div>
+            )}
+            {dashboard.status === 'ready' && dashboard.items.length === 0 && (
+              <div className="empty-state empty-state--left"><strong>아직 남긴 기록이 없어요.</strong></div>
+            )}
+            {dashboard.items.length > 0 && (
+              <div className="activity-list">
+                {dashboard.items.map((review) => (
+                  <ActivityReviewItem
+                    key={review.id}
+                    review={review}
+                    compact
+                    onEdit={() => workflow.openActivityEdit(review)}
+                  />
+                ))}
+              </div>
+            )}
+            {dashboard.status === 'ready' && dashboard.errorMessage && (
+              <p className="load-more-error" role="alert">{dashboard.errorMessage}</p>
+            )}
+            {dashboard.hasMore && (
+              <button className="load-more-button" type="button" disabled={dashboard.isLoadingMore} onClick={() => void dashboard.loadMore()}>
+                {dashboard.isLoadingMore ? '불러오는 중…' : '더 보기'}
+              </button>
+            )}
+          </section>
+
+          <footer className="my-account">
+            <span>{user?.email}</span>
+            <button type="button" disabled={isSigningOut} onClick={() => void handleSignOut()}>
+              {isSigningOut ? '로그아웃 중…' : '로그아웃'}
+            </button>
+          </footer>
+        </div>
       </main>
 
       {workflow.editor && (

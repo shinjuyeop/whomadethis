@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
-import {
-  loadPublicProfile,
-  loadUserRestaurantIds,
-} from '../lib/publicProfiles'
+import { loadProfile } from '../lib/profiles'
+import { loadUserRestaurantIds } from '../lib/profileReviews'
 import type { Profile } from '../types/database'
 import { useRealtime } from './useRealtime'
 
@@ -23,14 +21,14 @@ const INITIAL_STATE: AuthorMapFilterState = {
 }
 
 export function useAuthorMapFilter(authorId: string | null) {
-  const { revision } = useRealtime()
+  const revision = useRealtime('profiles', 'reviews')
   const [state, setState] = useState<AuthorMapFilterState>(INITIAL_STATE)
 
   useEffect(() => {
     if (!authorId) return
     let active = true
     void Promise.all([
-      loadPublicProfile(authorId),
+      loadProfile(authorId),
       loadUserRestaurantIds(authorId),
     ])
       .then(([profile, restaurantIds]) => {

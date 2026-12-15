@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadFeedWindow, loadRecentReviewPage, mergeFeedPages } from '../src/lib/feed'
+import { loadProfileReviewPage, loadReviewStats } from '../src/lib/profileReviews'
 
 const rpc = vi.hoisted(() => vi.fn())
 vi.mock('../src/lib/supabase', () => ({
@@ -22,6 +23,34 @@ beforeEach(() => {
 })
 
 describe('feed restoration', () => {
+  it.each([
+    [undefined, 'list_my_reviews', {}],
+    ['friend', 'list_user_reviews', { p_user_id: 'friend' }],
+  ] as const)('keeps more than 100 reviews on refresh for %s', async (id, fn, params) => {
+    rpc.mockResolvedValueOnce(rows(0, 100, 140))
+      .mockResolvedValueOnce(rows(100, 20, 140))
+    const page = await loadFeedWindow(120, (limit, offset) =>
+      loadProfileReviewPage(id, limit, offset))
+    expect(rpc.mock.calls).toEqual([
+      [fn, { ...params, p_limit: 100, p_offset: 0 }],
+      [fn, { ...params, p_limit: 20, p_offset: 100 }],
+    ])
+    expect(page.items).toHaveLength(120)
+    expect(page.totalCount).toBe(140)
+  })
+
+  it('distinguishes a missing average from a score in profile statistics', async () => {
+    const stats = { visited_restaurant_count: 0, review_count: 0, photo_count: 0 }
+    rpc.mockReturnValueOnce({ single: async () => ({ data: { ...stats, average_rating: null } }) })
+      .mockReturnValueOnce({ single: async () => ({ data: { ...stats, average_rating: '4.2' } }) })
+    expect((await loadReviewStats()).averageRating).toBeNull()
+    expect((await loadReviewStats('friend')).averageRating).toBe(4.2)
+    expect(rpc.mock.calls).toEqual([
+      ['get_my_review_stats'],
+      ['get_user_review_stats', { p_user_id: 'friend' }],
+    ])
+  })
+
   it('loads a full first page after a previously short feed', async () => {
     rpc.mockResolvedValueOnce(rows(0, 6, 6))
     const page = await loadFeedWindow(3)

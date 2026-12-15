@@ -1,20 +1,7 @@
 import { createContext } from 'react'
 
-export type SharedRealtimeTable =
-  | 'restaurants'
-  | 'reviews'
-  | 'review_photos'
-  | 'profiles'
+export const sharedTables = ['restaurants', 'reviews', 'review_photos', 'profiles'] as const
+export type SharedRealtimeTable = typeof sharedTables[number]
+export type Revisions = Record<SharedRealtimeTable, number>
 
-export type RealtimeConnectionStatus =
-  | 'connecting'
-  | 'connected'
-  | 'degraded'
-
-export interface RealtimeContextValue {
-  revision: number
-  changedTables: readonly SharedRealtimeTable[]
-  connectionStatus: RealtimeConnectionStatus
-}
-
-export const RealtimeContext = createContext<RealtimeContextValue | null>(null)
+export const RealtimeContext = createContext<Revisions | null>(null)

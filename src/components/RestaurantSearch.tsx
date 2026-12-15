@@ -261,11 +261,10 @@ export function RestaurantSearch({
                 <p>
                   {searchMode === 'area' && contextLabel ? (
                     <>
-                      <strong>현재 지도 지역 기준</strong>
-                      <span> · {contextLabel}</span>
+                      <strong>{contextLabel}</strong> 주변
                     </>
                   ) : (
-                    `${result.items.length}개의 결과를 찾았습니다.`
+                    `검색 결과 ${result.items.length}곳`
                   )}
                 </p>
                 <ul>

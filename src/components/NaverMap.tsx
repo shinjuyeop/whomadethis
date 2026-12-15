@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRestaurantMarkers } from '../hooks/useRestaurantMarkers'
 import { resolveCurrentLocation } from '../lib/geolocation'
-import { distanceInMeters } from '../lib/mapDistance'
+import { placesInViewport } from '../lib/mapDistance'
 import { loadNaverMaps } from '../lib/naverMaps'
 import type { Restaurant } from '../types/database'
 import type { MapCoordinate, MapViewport } from '../types/map'
@@ -76,7 +76,6 @@ export function NaverMap({
 }: NaverMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<NaverMapInstance | null>(null)
-  const restaurantsRef = useRef(restaurants)
   const currentLocationMarkerRef = useRef<NaverMarkerInstance | null>(null)
   const searchResultMarkerRef = useRef<NaverMarkerInstance | null>(null)
   const initialLocationRequestedRef = useRef(false)
@@ -89,10 +88,6 @@ export function NaverMap({
   const [errorMessage, setErrorMessage] = useState('')
   const [locationState, setLocationState] = useState<LocationState>('idle')
   const [locationMessage, setLocationMessage] = useState('')
-
-  useEffect(() => {
-    restaurantsRef.current = restaurants
-  }, [restaurants])
 
   useEffect(() => {
     if (!clientId || !containerRef.current) return
@@ -136,16 +131,15 @@ export function NaverMap({
     }
   }, [clientId])
 
-  useRestaurantMarkers(map, restaurants, onSelectRestaurant)
+  useRestaurantMarkers(map, restaurants, selectedRestaurant?.id, onSelectRestaurant)
 
   const updateViewport = useCallback(() => {
-    const maps = window.naver?.maps
-    if (!map || !maps) return
+    if (!map) return
     const bounds = map.getBounds()
     const center = coordinateFromLatLng(map.getCenter())
     const southWest = coordinateFromLatLng(bounds.getSW())
     const northEast = coordinateFromLatLng(bounds.getNE())
-    onViewportChange({
+    const viewport = {
       center,
       bounds: {
         south: southWest.latitude,
@@ -153,25 +147,10 @@ export function NaverMap({
         north: northEast.latitude,
         east: northEast.longitude,
       },
-    })
-
-    // The MVP dataset is already loaded for markers. Filter it only after an
-    // interaction settles and keep the closest records first for map continuity.
-    const visibleRestaurants = restaurantsRef.current
-      .filter((restaurant) =>
-        bounds.hasLatLng(
-          new maps.LatLng(
-            restaurant.latitude,
-            restaurant.longitude,
-          ),
-        ),
-      )
-      .sort(
-        (first, second) =>
-          distanceInMeters(center, first) - distanceInMeters(center, second),
-      )
-    onVisibleRestaurantsChange(visibleRestaurants)
-  }, [map, onViewportChange, onVisibleRestaurantsChange])
+    }
+    onViewportChange(viewport)
+    onVisibleRestaurantsChange(placesInViewport(restaurants, viewport))
+  }, [map, restaurants, onViewportChange, onVisibleRestaurantsChange])
 
   useEffect(() => {
     const event = window.naver?.maps?.Event
@@ -183,11 +162,6 @@ export function NaverMap({
       event.removeListener(listener)
     }
   }, [map, updateViewport])
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(updateViewport)
-    return () => window.cancelAnimationFrame(frame)
-  }, [restaurants, updateViewport])
 
   useEffect(() => {
     const event = window.naver?.maps?.Event

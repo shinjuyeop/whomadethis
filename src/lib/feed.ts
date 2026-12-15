@@ -16,12 +16,15 @@ export function mergeFeedPages(
   return [...current, ...next.filter((review) => !known.has(review.id))]
 }
 
-// list_recent_reviews caps each call at 100, including after realtime refreshes.
-export async function loadFeedWindow(count: number): Promise<ActivityReviewPage> {
+// All three review lists cap each response at 100 rows.
+export async function loadFeedWindow(
+  count: number,
+  loadPage: (limit: number, offset: number) => Promise<ActivityReviewPage> = loadRecentReviewPage,
+): Promise<ActivityReviewPage> {
   const limit = Math.max(FEED_PAGE_SIZE, count)
-  const page = await loadRecentReviewPage(Math.min(100, limit))
+  const page = await loadPage(Math.min(100, limit), 0)
   while (page.items.length < Math.min(limit, page.totalCount)) {
-    const next = await loadRecentReviewPage(Math.min(100, limit - page.items.length), page.items.length)
+    const next = await loadPage(Math.min(100, limit - page.items.length), page.items.length)
     if (!next.items.length) break
     const items = mergeFeedPages(page.items, next.items)
     if (items.length === page.items.length) break

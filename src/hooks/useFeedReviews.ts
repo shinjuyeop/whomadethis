@@ -6,7 +6,7 @@ import { useRealtime } from './useRealtime'
 type FeedStatus = 'loading' | 'ready' | 'error'
 
 export function useFeedReviews(initialCount = FEED_PAGE_SIZE) {
-  const { revision } = useRealtime()
+  const revision = useRealtime()
   const [items, setItems] = useState<ActivityReview[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [status, setStatus] = useState<FeedStatus>('loading')
