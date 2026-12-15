@@ -2055,6 +2055,15 @@ code {
   min-width: 0;
 }
 
+:is(.feed-page, .my-page) .activity-list {
+  gap: 12px;
+}
+
+:is(.feed-page, .my-page) .activity-item + .activity-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 .activity-author-row,
 .activity-author,
 .activity-author-link,
