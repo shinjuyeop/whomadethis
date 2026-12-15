@@ -6,6 +6,7 @@ interface AppIconProps {
     | 'search'
     | 'location'
     | 'arrow'
+    | 'external'
     | 'x'
     | 'camera'
     | 'plus'
@@ -14,6 +15,13 @@ interface AppIconProps {
 }
 
 export function AppIcon({ name }: AppIconProps) {
+  if (name === 'external') {
+    return (
+      <svg className="app-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 19 19 5M6 5h13v13" />
+      </svg>
+    )
+  }
   if (name === 'star') {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { deleteReview, loadRestaurantReviews } from '../lib/reviews'
+import { naverMapSearchLinks } from '../lib/naverMapSearch'
 import type { Restaurant, Review } from '../types/database'
 import { useRealtime } from '../hooks/useRealtime'
+import { AppIcon } from './AppIcon'
 import { PhotoViewer } from './PhotoViewer'
 import { ReviewAuthor } from './ReviewAuthor'
 
@@ -17,6 +19,31 @@ interface RestaurantDetailProps {
 }
 
 type DetailStatus = 'loading' | 'ready' | 'error'
+
+function NaverMapLink({ restaurant }: { restaurant: Restaurant }) {
+  const { app, web } = naverMapSearchLinks(restaurant, window.location.origin, navigator)
+  const [showWebLink, setShowWebLink] = useState(false)
+
+  // Let the tap open the app directly. Offer the web link without a timed redirect
+  // that could fire while iOS is waiting for confirmation or on return to WMT.
+  return (
+    <div className="naver-map-links">
+      <a
+        href={app ?? web}
+        target={app ? undefined : '_blank'}
+        rel="noopener noreferrer"
+        onClick={app ? () => setShowWebLink(true) : undefined}
+      >
+        네이버 지도에서 열기 <AppIcon name="external" />
+      </a>
+      {showWebLink && (
+        <a href={web} target="_blank" rel="noopener noreferrer">
+          웹에서 열기 <AppIcon name="external" />
+        </a>
+      )}
+    </div>
+  )
+}
 
 export function RestaurantDetail({
   restaurant,
@@ -76,7 +103,7 @@ export function RestaurantDetail({
     }
   }
 
-  const address = restaurant.roadAddress || restaurant.address
+  const address = restaurant.roadAddress?.trim() || restaurant.address
   const category = restaurant.category?.split('>').at(-1)?.trim()
   const currentUserReview = reviews.find(
     (review) => review.userId === currentUserId,
@@ -107,6 +134,7 @@ export function RestaurantDetail({
           {category && <span>{category}</span>}
         </div>
         {address && <address>{address}</address>}
+        <NaverMapLink restaurant={restaurant} />
       </header>
 
       <section className="review-list-section" aria-labelledby="reviews-title">

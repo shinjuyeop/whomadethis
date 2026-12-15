@@ -713,7 +713,7 @@ a {
 }
 
 .restaurant-detail-header {
-  padding: 16px 0 var(--section-gap);
+  padding: 16px 0 20px;
   overflow-wrap: anywhere;
 }
 
@@ -747,6 +747,37 @@ a {
   font-size: var(--type-meta);
   font-style: normal;
   line-height: 1.5;
+}
+
+.naver-map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+.naver-map-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.naver-map-links a + a {
+  color: var(--muted);
+}
+
+.naver-map-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.naver-map-links .app-icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
 }
 
 .review-list-heading {
